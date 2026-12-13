@@ -7,6 +7,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.WindowManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
@@ -38,9 +40,9 @@ public class MainActivity extends AppCompatActivity {
     private static final long BACK_EXIT_WINDOW_MS = 2000;
 
     private WebView webView;
+    private WebViewAssetLoader assetLoader;
     private long lastBackPressedAt = 0;
 
-    @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -48,22 +50,51 @@ public class MainActivity extends AppCompatActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
-        webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#090C12"));
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        webView.setVerticalScrollBarEnabled(false);
-        webView.setHorizontalScrollBarEnabled(false);
-        webView.setLongClickable(false);
-        webView.setOnLongClickListener(v -> true);
-        webView.setHapticFeedbackEnabled(false);
-        setContentView(webView);
-
-        final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
+        assetLoader = new WebViewAssetLoader.Builder()
                 .setDomain(HOST)
                 .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
 
-        WebSettings s = webView.getSettings();
+        createAndAttachWebView();
+
+        // Back button: first press pauses the race (sends Esc to the game), a second press
+        // within 2 seconds exits the app.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                long now = SystemClock.elapsedRealtime();
+                if (now - lastBackPressedAt < BACK_EXIT_WINDOW_MS) {
+                    finish();
+                    return;
+                }
+                lastBackPressedAt = now;
+                if (webView != null) {
+                    webView.evaluateJavascript(
+                            "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));",
+                            null);
+                }
+                Toast.makeText(MainActivity.this, R.string.press_back_again, Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
+            webView.loadUrl(START_URL);
+        }
+        enterImmersiveMode();
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void createAndAttachWebView() {
+        WebView view = new WebView(this);
+        view.setBackgroundColor(Color.parseColor("#090C12"));
+        view.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        view.setVerticalScrollBarEnabled(false);
+        view.setHorizontalScrollBarEnabled(false);
+        view.setLongClickable(false);
+        view.setOnLongClickListener(v -> true);
+        view.setHapticFeedbackEnabled(false);
+
+        WebSettings s = view.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);                 // localStorage = coins, best score, settings
         s.setMediaPlaybackRequiresUserGesture(false); // engine + menu music
@@ -75,14 +106,14 @@ public class MainActivity extends AppCompatActivity {
         s.setTextZoom(100);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        webView.setWebViewClient(new WebViewClient() {
+        view.setWebViewClient(new WebViewClient() {
             @Override
-            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest request) {
                 return assetLoader.shouldInterceptRequest(request.getUrl());
             }
 
             @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if (HOST.equals(uri.getHost())) {
                     return false; // our own game pages stay inside the app
@@ -96,16 +127,18 @@ public class MainActivity extends AppCompatActivity {
             }
 
             @Override
-            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                // WebView renderer was killed (low memory). Reload the game instead of crashing.
-                if (webView != null) {
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) {
+                // WebView renderer was killed (low memory). Replace the dead WebView and reload.
+                detachAndDestroyWebView();
+                if (!isFinishing() && !isDestroyed()) {
+                    createAndAttachWebView();
                     webView.loadUrl(START_URL);
                 }
                 return true;
             }
 
             @Override
-            public void onReceivedError(WebView view, WebResourceRequest request,
+            public void onReceivedError(WebView v, WebResourceRequest request,
                                         android.webkit.WebResourceError error) {
                 if (request.isForMainFrame()) {
                     Toast.makeText(MainActivity.this, R.string.load_error, Toast.LENGTH_LONG).show();
@@ -113,30 +146,21 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // Back button: first press pauses the race (sends Esc to the game), a second press
-        // within 2 seconds exits the app.
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                long now = SystemClock.elapsedRealtime();
-                if (now - lastBackPressedAt < BACK_EXIT_WINDOW_MS) {
-                    finish();
-                    return;
-                }
-                lastBackPressedAt = now;
-                webView.evaluateJavascript(
-                        "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));",
-                        null);
-                Toast.makeText(MainActivity.this, R.string.press_back_again, Toast.LENGTH_SHORT).show();
-            }
-        });
+        webView = view;
+        setContentView(webView);
+    }
 
-        if (savedInstanceState != null) {
-            webView.restoreState(savedInstanceState);
-        } else {
-            webView.loadUrl(START_URL);
+    private void detachAndDestroyWebView() {
+        if (webView != null) {
+            ViewParent parent = webView.getParent();
+            if (parent instanceof ViewGroup) {
+                ((ViewGroup) parent).removeView(webView);
+            }
+            webView.stopLoading();
+            webView.setWebViewClient(new WebViewClient());
+            webView.destroy();
+            webView = null;
         }
-        enterImmersiveMode();
     }
 
     private void enterImmersiveMode() {
@@ -154,32 +178,33 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        webView.onResume();
-        webView.resumeTimers();
+        if (webView != null) {
+            webView.onResume();
+            webView.resumeTimers();
+        }
     }
 
     @Override
     protected void onPause() {
         // Triggers visibilitychange in the page, so the game auto-pauses and audio stops.
-        webView.onPause();
-        webView.pauseTimers();
+        if (webView != null) {
+            webView.onPause();
+            webView.pauseTimers();
+        }
         super.onPause();
     }
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        webView.saveState(outState);
+        if (webView != null) {
+            webView.saveState(outState);
+        }
     }
 
     @Override
     protected void onDestroy() {
-        if (webView != null) {
-            webView.stopLoading();
-            webView.setWebViewClient(new WebViewClient());
-            webView.destroy();
-            webView = null;
-        }
+        detachAndDestroyWebView();
         super.onDestroy();
     }
 }
