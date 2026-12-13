@@ -91,7 +91,7 @@ Choose from **7 distinct player vehicles** crafted in crisp SVG artwork:
 
 ## Highway Traffic & Obstacles
 
-Weave past **14 unique traffic vehicles** — from superbikes and city taxis to ambulances and armored trucks:
+Weave past **32 unique traffic vehicles** (24 crisp SVG vehicles + 8 PNG classics) — from superbikes and pace cars to fire engines, fuel tankers, and stretch limos:
 
 <div align="center">
 
@@ -102,6 +102,14 @@ Weave past **14 unique traffic vehicles** — from superbikes and city taxis to 
 | Titanium Sedan | Charcoal SUV | Highway Patrol | Ambulance | Armored Van | Box Truck | Hazard Truck |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | <img src="app/src/main/assets/vehicles/ob-titanium-sedan.svg" alt="Titanium Sedan" width="46" /> | <img src="app/src/main/assets/vehicles/ob-charcoal-suv.svg" alt="Charcoal SUV" width="46" /> | <img src="app/src/main/assets/vehicles/ob-highway-patrol.svg" alt="Highway Patrol" width="46" /> | <img src="app/src/main/assets/vehicles/ob-ambulance.svg" alt="Ambulance" width="46" /> | <img src="app/src/main/assets/vehicles/ob-armored-van.svg" alt="Armored Van" width="46" /> | <img src="app/src/main/assets/vehicles/ob-box-truck.svg" alt="Box Truck" width="46" /> | <img src="app/src/main/assets/vehicles/ob-hazard-truck.svg" alt="Hazard Truck" width="46" /> |
+
+| Fire Engine | School Bus | Fuel Tanker | Tow Truck | Rally Hatch | Cyber Pickup | VIP Limo |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| <img src="app/src/main/assets/vehicles/ob-fire-engine.svg" alt="Fire Engine" width="46" /> | <img src="app/src/main/assets/vehicles/ob-school-bus.svg" alt="School Bus" width="46" /> | <img src="app/src/main/assets/vehicles/ob-tanker-truck.svg" alt="Fuel Tanker" width="46" /> | <img src="app/src/main/assets/vehicles/ob-tow-truck.svg" alt="Flatbed Tow Truck" width="46" /> | <img src="app/src/main/assets/vehicles/ob-rally-hatch.svg" alt="Rally Hatch" width="46" /> | <img src="app/src/main/assets/vehicles/ob-cyber-pickup.svg" alt="Cyber Pickup" width="46" /> | <img src="app/src/main/assets/vehicles/ob-limo-stretch.svg" alt="VIP Stretch Limo" width="46" /> |
+
+| Ice Cream Van | Midnight Wagon | Track Pace Car |
+| :---: | :---: | :---: |
+| <img src="app/src/main/assets/vehicles/ob-ice-cream-van.svg" alt="Ice Cream Van" width="46" /> | <img src="app/src/main/assets/vehicles/ob-drift-wagon.svg" alt="Midnight Wagon" width="46" /> | <img src="app/src/main/assets/vehicles/ob-formula-safety.svg" alt="Track Pace Car" width="46" /> |
 
 </div>
 
@@ -134,7 +142,7 @@ Weave past **14 unique traffic vehicles** — from superbikes and city taxis to 
 │       ├── assets/
 │       │   ├── awards/*.gif                # 11 animated achievement badges
 │       │   ├── powerups/*.gif              # 5 animated power-up sprites
-│       │   ├── vehicles/*.svg              # 7 player cars + 14 obstacle vehicles
+│       │   ├── vehicles/*.svg              # 7 player cars + 24 obstacle vehicles
 │       │   └── *.mp3 / *.wav / *.png / *.jpg / *.gif  # Audio, logo, road, coins & obstacles
 │       ├── java/com/apexhighway/game/boom/
 │       │   ├── MainActivity.kt             # Edge-to-edge Compose host & VSync frame loop

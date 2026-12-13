@@ -24,10 +24,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -43,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -56,10 +59,12 @@ fun AwardsScreen(
     progress: PlayerProgress,
     onBack: () -> Unit
 ) {
+    val xpIntoRank = (progress.totalXp % 250) / 250f
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xF2090C12))
+            .background(Color(0xF507090F))
             .systemBarsPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -72,7 +77,7 @@ fun AwardsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp),
+                    .padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -90,7 +95,7 @@ fun AwardsScreen(
                         )
                     }
                     Text(
-                        text = "AWARDS",
+                        text = "TROPHY ROOM",
                         style = MaterialTheme.typography.headlineMedium,
                         color = Color(0xFFF8FAFC)
                     )
@@ -99,25 +104,35 @@ fun AwardsScreen(
                 Text(
                     text = "${progress.unlockedAwardIds.size} / ${GameCatalog.awards.size}",
                     style = MaterialTheme.typography.titleLarge,
-                    color = Color(0xFFFBBF24)
+                    color = Color(0xFFFACC15)
                 )
             }
 
-            // Career Stats Summary
+            // Driver License Career Card
             Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = Color(0xFF111827),
-                border = BorderStroke(1.dp, Color(0x28FFFFFF))
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFF0E1420),
+                border = BorderStroke(1.dp, Color(0x3322D3EE))
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceAround
-                ) {
-                    CareerStat("RACES", "${progress.totalRaces}")
-                    CareerStat("DISTANCE", "${progress.totalDistanceM} m")
-                    CareerStat("RANK", "LVL ${progress.rankLevel}")
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceAround
+                    ) {
+                        CareerStat("RACES", "${progress.totalRaces}")
+                        CareerStat("DISTANCE", "${progress.totalDistanceM} m")
+                        CareerStat("RANK", "LVL ${progress.rankLevel}")
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    LinearProgressIndicator(
+                        progress = { xpIntoRank },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(999.dp)),
+                        color = MaterialTheme.colorScheme.tertiary,
+                        trackColor = Color(0x28FFFFFF)
+                    )
                 }
             }
 
@@ -132,17 +147,17 @@ fun AwardsScreen(
                     val unlocked = progress.unlockedAwardIds.contains(award.id)
                     Surface(
                         shape = RoundedCornerShape(18.dp),
-                        color = if (unlocked) Color(0xFF172235) else Color(0xFF111827),
+                        color = if (unlocked) Color(0xFF161F30) else Color(0xFF0E1420),
                         border = BorderStroke(
                             1.dp,
-                            if (unlocked) Color(0x88FBBF24) else Color(0x22FFFFFF)
+                            if (unlocked) Color(0x88FACC15) else Color(0x22FFFFFF)
                         )
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(14.dp)
-                                .alpha(if (unlocked) 1f else 0.48f),
+                                .alpha(if (unlocked) 1f else 0.50f),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             AssetImage(
@@ -155,7 +170,7 @@ fun AwardsScreen(
                                 Text(
                                     text = award.name,
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = if (unlocked) Color(0xFFFBBF24) else Color(0xFFE2E8F0)
+                                    color = if (unlocked) Color(0xFFFACC15) else Color(0xFFE2E8F0)
                                 )
                                 Text(
                                     text = award.description,
@@ -168,6 +183,12 @@ fun AwardsScreen(
                                     imageVector = Icons.Filled.CheckCircle,
                                     contentDescription = "Unlocked",
                                     tint = MaterialTheme.colorScheme.tertiary
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.Lock,
+                                    contentDescription = "Locked",
+                                    tint = Color(0xFF64748B)
                                 )
                             }
                         }
@@ -201,7 +222,7 @@ fun SettingsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xF2090C12))
+            .background(Color(0xF507090F))
             .systemBarsPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -214,7 +235,7 @@ fun SettingsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp),
+                    .padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
@@ -244,15 +265,15 @@ fun SettingsScreen(
                 item {
                     Surface(
                         shape = RoundedCornerShape(18.dp),
-                        color = Color(0xFF111827),
+                        color = Color(0xFF0E1420),
                         border = BorderStroke(1.dp, Color(0x28FFFFFF))
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("AUDIO & HAPTICS", style = MaterialTheme.typography.labelLarge, color = Color(0xFF94A3B8))
+                            Text("AUDIO & HAPTICS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                             Spacer(Modifier.height(8.dp))
-                            ToggleRow("Engine & SFX Audio", progress.soundEnabled, onSetSound)
+                            ToggleRow("Engine, Nitro & SFX Audio", progress.soundEnabled, onSetSound)
                             ToggleRow("Menu Theme Music", progress.musicEnabled, onSetMusic)
-                            ToggleRow("Crash Vibration", progress.hapticsEnabled, onSetHaptics)
+                            ToggleRow("Crash & Boost Vibration", progress.hapticsEnabled, onSetHaptics)
                         }
                     }
                 }
@@ -260,16 +281,17 @@ fun SettingsScreen(
                 item {
                     Surface(
                         shape = RoundedCornerShape(18.dp),
-                        color = Color(0xFF111827),
+                        color = Color(0xFF0E1420),
                         border = BorderStroke(1.dp, Color(0x28FFFFFF))
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("STEERING CONTROLS", style = MaterialTheme.typography.labelLarge, color = Color(0xFF94A3B8))
+                            Text("STEERING CONTROLS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                             Spacer(Modifier.height(8.dp))
                             ControlMode.entries.forEach { mode ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
                                         .clickable { onSetControlMode(mode) }
                                         .padding(vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
@@ -297,8 +319,8 @@ fun SettingsScreen(
                             .height(52.dp)
                             .testTag("reset_progress_button"),
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFEF4444)),
-                        border = BorderStroke(1.dp, Color(0x66EF4444))
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFB3758)),
+                        border = BorderStroke(1.dp, Color(0x66FB3758))
                     ) {
                         Icon(Icons.Filled.DeleteForever, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -321,7 +343,7 @@ fun SettingsScreen(
                         onResetProgress()
                     }
                 ) {
-                    Text("Reset", color = Color(0xFFEF4444))
+                    Text("Reset", color = Color(0xFFFB3758))
                 }
             },
             dismissButton = {

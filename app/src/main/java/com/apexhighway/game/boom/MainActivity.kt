@@ -107,7 +107,6 @@ private fun ApexHighwayApp(viewModel: GameViewModel) {
     val hud by viewModel.hud.collectAsStateWithLifecycle()
     val summary by viewModel.lastSummary.collectAsStateWithLifecycle()
 
-    // High-FPS VSync-locked game loop via Compose Choreographer frame clock
     LaunchedEffect(assetsReady) {
         if (!assetsReady) return@LaunchedEffect
         var prevNanos = 0L
@@ -120,7 +119,6 @@ private fun ApexHighwayApp(viewModel: GameViewModel) {
         }
     }
 
-    // Route-aware Back button handling
     BackHandler(enabled = route != ScreenRoute.HOME) {
         when (route) {
             ScreenRoute.PLAYING -> viewModel.pauseRace()
@@ -136,7 +134,7 @@ private fun ApexHighwayApp(viewModel: GameViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF090C12))
+            .background(Color(0xFF07090F))
     ) {
         if (!assetsReady) {
             Column(
@@ -152,7 +150,7 @@ private fun ApexHighwayApp(viewModel: GameViewModel) {
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "LOADING GARAGE & HIGHWAY...",
+                    text = "WARMING ENGINES & ASSETS...",
                     style = MaterialTheme.typography.labelLarge,
                     color = Color(0xFF94A3B8)
                 )
@@ -162,7 +160,6 @@ private fun ApexHighwayApp(viewModel: GameViewModel) {
 
         // Native 60+ FPS Hardware-Accelerated Game Canvas
         Canvas(modifier = Modifier.fillMaxSize()) {
-            // Observe frameTick ONLY inside DrawScope so UI never recomposes per frame
             @Suppress("UNUSED_VARIABLE")
             val tick = viewModel.frameTick.longValue
             viewModel.engine.updateViewport(size.width, size.height)
@@ -171,7 +168,6 @@ private fun ApexHighwayApp(viewModel: GameViewModel) {
             }
         }
 
-        // Active Screen Overlay
         when (route) {
             ScreenRoute.HOME -> HomeScreen(
                 progress = progress,
@@ -184,13 +180,14 @@ private fun ApexHighwayApp(viewModel: GameViewModel) {
                 hud = hud,
                 controlMode = progress.controlMode,
                 roadWidthPx = { viewModel.engine.roadWidth },
-                roadCenterXPx = { viewModel.engine.roadCenterX },
                 onSteerDir = { viewModel.engine.steerDir = it },
-                onDragTarget = { viewModel.engine.dragTargetNormX = it },
+                onDragActive = { viewModel.engine.dragActive = it },
+                onDragDelta = { viewModel.engine.dragDeltaNormX += it },
                 onPause = viewModel::pauseRace
             )
 
             ScreenRoute.PAUSED -> PauseOverlay(
+                hud = hud,
                 onResume = viewModel::resumeRace,
                 onRestart = viewModel::startRace,
                 onHome = viewModel::returnHome

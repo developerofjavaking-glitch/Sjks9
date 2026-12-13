@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -23,10 +24,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Swipe
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -57,13 +61,19 @@ fun GameHudOverlay(
     hud: HudSnapshot,
     controlMode: ControlMode,
     roadWidthPx: () -> Float,
-    roadCenterXPx: () -> Float,
     onSteerDir: (Float) -> Unit,
-    onDragTarget: (Float?) -> Unit,
+    onDragActive: (Boolean) -> Unit,
+    onDragDelta: (Float) -> Unit,
     onPause: () -> Unit
 ) {
+    val speedAccent = when {
+        hud.speedKmh >= 310 -> Color(0xFFFB3758)
+        hud.speedKmh >= 220 -> Color(0xFFFF9F1C)
+        else -> Color(0xFF22D3EE)
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
-        // Fullscreen zero-latency multi-touch steering surface
+        // Fullscreen zero-latency multi-touch steering layer
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -72,7 +82,7 @@ fun GameHudOverlay(
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val w = size.width.toFloat().coerceAtLeast(1f)
                         if (controlMode == ControlMode.HOLD_SIDES) {
-                            onDragTarget(null)
+                            onDragActive(false)
                             onSteerDir(if (down.position.x < w * 0.5f) -1f else 1f)
                             while (true) {
                                 val event = awaitPointerEvent()
@@ -86,18 +96,20 @@ fun GameHudOverlay(
                             }
                         } else {
                             onSteerDir(0f)
-                            val rw = max(1f, roadWidthPx())
-                            val rcx = roadCenterXPx()
-                            onDragTarget(((down.position.x - rcx) / rw).coerceIn(-0.41f, 0.41f))
+                            onDragActive(true)
+                            var prevX = down.position.x
                             while (true) {
                                 val event = awaitPointerEvent()
                                 val active = event.changes.lastOrNull { it.pressed }
                                 if (active == null) {
-                                    onDragTarget(null)
+                                    onDragActive(false)
                                     break
                                 } else {
                                     active.consume()
-                                    onDragTarget(((active.position.x - rcx) / rw).coerceIn(-0.41f, 0.41f))
+                                    val rw = max(1f, roadWidthPx())
+                                    val dx = active.position.x - prevX
+                                    prevX = active.position.x
+                                    onDragDelta(dx / rw)
                                 }
                             }
                         }
@@ -105,7 +117,7 @@ fun GameHudOverlay(
                 }
         )
 
-        // Top HUD Bar
+        // Top Telemetry HUD
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -117,28 +129,43 @@ fun GameHudOverlay(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Score + Distance Pill
+                // Score + Speedometer Pill
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = Color(0xBB090C12),
-                    border = BorderStroke(1.dp, Color(0x33FFFFFF))
+                    color = Color(0xC807090F),
+                    border = BorderStroke(1.dp, speedAccent.copy(alpha = 0.4f))
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
+                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = "${hud.score}",
                                 style = MaterialTheme.typography.headlineMedium,
                                 color = Color(0xFFF8FAFC)
                             )
+                            Spacer(Modifier.width(10.dp))
                             Text(
-                                text = "${hud.distanceM} m • ${hud.speedKmh} km/h",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFF94A3B8)
+                                text = "${hud.speedKmh} KM/H",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = speedAccent,
+                                modifier = Modifier.padding(bottom = 3.dp)
                             )
                         }
+                        Spacer(Modifier.height(4.dp))
+                        LinearProgressIndicator(
+                            progress = { hud.speedRatio },
+                            modifier = Modifier
+                                .width(138.dp)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(999.dp)),
+                            color = speedAccent,
+                            trackColor = Color(0x28FFFFFF)
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = "${hud.distanceM} m • ${hud.nearMisses} Close",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFF94A3B8)
+                        )
                     }
                 }
 
@@ -149,11 +176,11 @@ fun GameHudOverlay(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = Color(0xBB090C12),
-                        border = BorderStroke(1.dp, Color(0x44FBBF24))
+                        color = Color(0xC807090F),
+                        border = BorderStroke(1.dp, Color(0x55FACC15))
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             AssetImage(
@@ -165,14 +192,14 @@ fun GameHudOverlay(
                             Text(
                                 text = "+${hud.raceCoins}",
                                 style = MaterialTheme.typography.titleLarge,
-                                color = Color(0xFFFBBF24)
+                                color = Color(0xFFFACC15)
                             )
                         }
                     }
 
                     Surface(
                         shape = CircleShape,
-                        color = Color(0xCC090C12),
+                        color = Color(0xCC07090F),
                         border = BorderStroke(1.dp, Color(0x33FFFFFF))
                     ) {
                         IconButton(
@@ -193,10 +220,10 @@ fun GameHudOverlay(
 
             Spacer(Modifier.height(8.dp))
 
-            // Level & Biome Progress Bar
+            // Level & Biome Progress Strip
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = Color(0x99090C12)
+                color = Color(0xAA07090F)
             ) {
                 Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
                     Row(
@@ -209,7 +236,7 @@ fun GameHudOverlay(
                             color = MaterialTheme.colorScheme.secondary
                         )
                         Text(
-                            text = if (hud.isRaining) "${hud.biomeName} • RAIN" else hud.biomeName,
+                            text = if (hud.isRaining) "${hud.biomeName} • STORM" else hud.biomeName,
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color(0xFFCBD5E1),
                             maxLines = 1,
@@ -229,33 +256,58 @@ fun GameHudOverlay(
                 }
             }
 
-            // Active Power-ups Strip
-            if (hud.activePowerUps.isNotEmpty()) {
+            // Near-Miss Combo Pill + Active Power-Ups
+            if (hud.comboCount > 1 || hud.activePowerUps.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    if (hud.comboCount > 1) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xDD082F49),
+                            border = BorderStroke(1.dp, Color(0xFF22D3EE))
+                        ) {
+                            Text(
+                                text = "COMBO x${hud.comboCount}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color(0xFF22D3EE),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+
                     hud.activePowerUps.forEach { (type, fraction) ->
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = Color(0xCC090C12),
-                            border = BorderStroke(1.dp, type.accentColor.copy(alpha = 0.7f))
+                            color = Color(0xCC07090F),
+                            border = BorderStroke(1.dp, type.accentColor.copy(alpha = 0.75f))
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                AssetImage(
-                                    assetPath = type.gifAsset,
-                                    contentDescription = type.label,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                                Spacer(Modifier.width(5.dp))
-                                Text(
-                                    text = "${(fraction * type.durationSec).toInt() + 1}s",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = type.accentColor
+                            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    AssetImage(
+                                        assetPath = type.gifAsset,
+                                        contentDescription = type.label,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        text = "${(fraction * type.durationSec).toInt() + 1}s",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = type.accentColor
+                                    )
+                                }
+                                Spacer(Modifier.height(3.dp))
+                                LinearProgressIndicator(
+                                    progress = { fraction.coerceIn(0f, 1f) },
+                                    modifier = Modifier
+                                        .width(46.dp)
+                                        .height(3.dp)
+                                        .clip(RoundedCornerShape(999.dp)),
+                                    color = type.accentColor,
+                                    trackColor = Color(0x28FFFFFF)
                                 )
                             }
                         }
@@ -274,7 +326,7 @@ fun GameHudOverlay(
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = Color(0xDD111827),
+                            color = Color(0xE60E1420),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
                         ) {
                             Text(
@@ -288,11 +340,72 @@ fun GameHudOverlay(
                 }
             }
         }
+
+        // Brief fading control hints on race start
+        AnimatedVisibility(
+            visible = hud.showControlHints,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 28.dp)
+        ) {
+            if (controlMode == ControlMode.HOLD_SIDES) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color(0xAA07090F),
+                        border = BorderStroke(1.dp, Color(0x44FFFFFF))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, tint = Color(0xFFF8FAFC))
+                            Text("HOLD LEFT", style = MaterialTheme.typography.labelLarge, color = Color(0xFFF8FAFC))
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color(0xAA07090F),
+                        border = BorderStroke(1.dp, Color(0x44FFFFFF))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("HOLD RIGHT", style = MaterialTheme.typography.labelLarge, color = Color(0xFFF8FAFC))
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color(0xFFF8FAFC))
+                        }
+                    }
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color(0xAA07090F),
+                    border = BorderStroke(1.dp, Color(0x44FFFFFF))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Filled.Swipe, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                        Spacer(Modifier.width(8.dp))
+                        Text("GLIDE FINGER TO STEER", style = MaterialTheme.typography.labelLarge, color = Color(0xFFF8FAFC))
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
 fun PauseOverlay(
+    hud: HudSnapshot,
     onResume: () -> Unit,
     onRestart: () -> Unit,
     onHome: () -> Unit
@@ -300,7 +413,7 @@ fun PauseOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xAA05070B))
+            .background(Color(0xB804060A))
             .systemBarsPadding()
             .padding(24.dp),
         contentAlignment = Alignment.Center
@@ -309,8 +422,8 @@ fun PauseOverlay(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 420.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = Color(0xEE111827),
+            shape = RoundedCornerShape(26.dp),
+            color = Color(0xF20E1420),
             border = BorderStroke(1.dp, Color(0x33FFFFFF))
         ) {
             Column(
@@ -318,11 +431,27 @@ fun PauseOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "RACE PAUSED",
+                    text = "PIT STOP",
                     style = MaterialTheme.typography.displayLarge,
                     color = Color(0xFFF8FAFC)
                 )
-                Spacer(Modifier.height(20.dp))
+                Text(
+                    text = "LEVEL ${hud.level} • ${hud.biomeName.uppercase()}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                Spacer(Modifier.height(14.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SummaryMetric("SCORE", "${hud.score}", Color(0xFFF8FAFC), Modifier.weight(1f))
+                    SummaryMetric("DIST", "${hud.distanceM} m", MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
+                    SummaryMetric("COINS", "+${hud.raceCoins}", Color(0xFFFACC15), Modifier.weight(1f))
+                }
+
+                Spacer(Modifier.height(18.dp))
 
                 Button(
                     onClick = onResume,
@@ -333,12 +462,12 @@ fun PauseOverlay(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = Color(0xFF090C12)
+                        contentColor = Color(0xFF07090F)
                     )
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("RESUME", style = MaterialTheme.typography.titleLarge)
+                    Text("RESUME RACE", style = MaterialTheme.typography.titleLarge)
                 }
 
                 Spacer(Modifier.height(10.dp))
@@ -385,7 +514,7 @@ fun GameOverOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xC205070B))
+            .background(Color(0xC804060A))
             .systemBarsPadding()
             .padding(20.dp),
         contentAlignment = Alignment.Center
@@ -395,8 +524,8 @@ fun GameOverOverlay(
                 .fillMaxWidth()
                 .widthIn(max = 460.dp),
             shape = RoundedCornerShape(26.dp),
-            color = Color(0xF0111827),
-            border = BorderStroke(1.dp, if (summary.isNewBest) Color(0xFFFBBF24) else Color(0x33FFFFFF))
+            color = Color(0xF50E1420),
+            border = BorderStroke(1.dp, if (summary.isNewBest) Color(0xFFFACC15) else Color(0x33FFFFFF))
         ) {
             Column(
                 modifier = Modifier.padding(22.dp),
@@ -412,19 +541,18 @@ fun GameOverOverlay(
                     Text(
                         text = "NEW HIGH SCORE!",
                         style = MaterialTheme.typography.headlineMedium,
-                        color = Color(0xFFFBBF24)
+                        color = Color(0xFFFACC15)
                     )
                 } else {
                     Text(
                         text = "WIPEOUT!",
                         style = MaterialTheme.typography.displayLarge,
-                        color = Color(0xFFEF4444)
+                        color = Color(0xFFFB3758)
                     )
                 }
 
                 Spacer(Modifier.height(14.dp))
 
-                // Score & Stats Grid
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -435,10 +563,11 @@ fun GameOverOverlay(
                 Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     SummaryMetric("DISTANCE", "${summary.distanceM} m", MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
-                    SummaryMetric("COINS", "+${summary.coinsEarned}", Color(0xFFFBBF24), Modifier.weight(1f))
+                    SummaryMetric("COINS", "+${summary.coinsEarned}", Color(0xFFFACC15), Modifier.weight(1f))
+                    SummaryMetric("CLOSE", "${summary.nearMisses}", Color(0xFF22D3EE), Modifier.weight(1f))
                     SummaryMetric("XP", "+${summary.xpEarned}", Color(0xFFA855F7), Modifier.weight(1f))
                 }
 
@@ -447,7 +576,7 @@ fun GameOverOverlay(
                     Text(
                         text = "AWARDS UNLOCKED",
                         style = MaterialTheme.typography.labelLarge,
-                        color = Color(0xFFFBBF24)
+                        color = Color(0xFFFACC15)
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(
@@ -482,7 +611,7 @@ fun GameOverOverlay(
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = Color(0xFF090C12)
+                        contentColor = Color(0xFF07090F)
                     )
                 ) {
                     Icon(Icons.Filled.Refresh, contentDescription = null)
@@ -523,10 +652,10 @@ private fun SummaryMetric(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF1E293B)
+        color = Color(0xFF161F30)
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+            modifier = Modifier.padding(vertical = 9.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(text = label, style = MaterialTheme.typography.bodyMedium, color = Color(0xFF94A3B8))

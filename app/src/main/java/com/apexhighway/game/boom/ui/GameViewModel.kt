@@ -49,7 +49,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _lastSummary = MutableStateFlow<RaceSummary?>(null)
     val lastSummary: StateFlow<RaceSummary?> = _lastSummary.asStateFlow()
 
-    // Read ONLY inside the Canvas draw block so parent Compose trees never recompose at 60 FPS.
+    // Observed strictly inside Canvas DrawScope to avoid Compose tree recompositions at 60 FPS
     val frameTick = mutableLongStateOf(0L)
 
     private var hudAccumulatorSec = 0f
@@ -93,7 +93,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             finalizeRace(summary)
         } else if (engine.isPlaying && !engine.isPaused) {
             hudAccumulatorSec += dtSec
-            if (hudAccumulatorSec >= 0.08f) {
+            if (hudAccumulatorSec >= 0.06f) {
                 hudAccumulatorSec = 0f
                 _hud.value = engine.snapshotHud()
             }
@@ -147,6 +147,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun returnHome() {
+        soundEngine.playLightTap()
         engine.stopToMenu()
         _route.value = ScreenRoute.HOME
         soundEngine.enterMenu()
@@ -159,29 +160,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setDifficulty(difficulty: Difficulty) {
         soundEngine.playLightTap()
-        val updated = _progress.value.copy(difficulty = difficulty)
-        updateProgress(updated)
+        updateProgress(_progress.value.copy(difficulty = difficulty))
     }
 
     fun setControlMode(mode: ControlMode) {
         soundEngine.playLightTap()
-        val updated = _progress.value.copy(controlMode = mode)
-        updateProgress(updated)
+        updateProgress(_progress.value.copy(controlMode = mode))
     }
 
     fun setSoundEnabled(enabled: Boolean) {
-        val updated = _progress.value.copy(soundEnabled = enabled)
-        updateProgress(updated)
+        updateProgress(_progress.value.copy(soundEnabled = enabled))
     }
 
     fun setMusicEnabled(enabled: Boolean) {
-        val updated = _progress.value.copy(musicEnabled = enabled)
-        updateProgress(updated)
+        updateProgress(_progress.value.copy(musicEnabled = enabled))
     }
 
     fun setHapticsEnabled(enabled: Boolean) {
-        val updated = _progress.value.copy(hapticsEnabled = enabled)
-        updateProgress(updated)
+        updateProgress(_progress.value.copy(hapticsEnabled = enabled))
     }
 
     fun selectOrBuyCar(car: PlayerCarSpec): Boolean {
@@ -192,7 +188,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return true
         }
         if (p.totalCoins >= car.price) {
-            soundEngine.playCollect(true)
+            soundEngine.playUnlock()
             updateProgress(
                 p.copy(
                     totalCoins = p.totalCoins - car.price,
@@ -213,7 +209,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return true
         }
         if (p.totalCoins >= paint.price) {
-            soundEngine.playCollect(true)
+            soundEngine.playUnlock()
             updateProgress(
                 p.copy(
                     totalCoins = p.totalCoins - paint.price,
