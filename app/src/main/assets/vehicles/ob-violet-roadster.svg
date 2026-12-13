@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 416" width="200" height="416">
+  <defs>
+    <linearGradient id="ob7Body" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5b21b6"/>
+      <stop offset="22%" stop-color="#8b5cf6"/>
+      <stop offset="50%" stop-color="#a78bfa"/>
+      <stop offset="78%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#5b21b6"/>
+    </linearGradient>
+    <linearGradient id="ob7Glass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="60%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="8" y="64" width="16" height="58" rx="5" fill="#0f1217"/>
+  <rect x="176" y="64" width="16" height="58" rx="5" fill="#0f1217"/>
+  <rect x="6" y="278" width="20" height="66" rx="5" fill="#0f1217"/>
+  <rect x="174" y="278" width="20" height="66" rx="5" fill="#0f1217"/>
+
+  <path d="M26 56 C30 20, 62 12, 100 12 C138 12, 170 20, 174 56 L176 364 C174 392, 146 402, 100 402 C54 402, 26 392, 24 364 Z" fill="url(#ob7Body)" stroke="#090c12" stroke-width="3"/>
+
+  <!-- Carbon Hood Center & Headlights -->
+  <path d="M74 22 L126 22 L118 112 L82 112 Z" fill="#181b22"/>
+  <path d="M30 48 C32 28, 46 20, 62 22 L50 48 Z" fill="#f8fafc"/>
+  <path d="M170 48 C168 28, 154 20, 138 22 L150 48 Z" fill="#f8fafc"/>
+
+  <!-- Mirrors -->
+  <path d="M24 142 L6 150 L10 160 L26 154 Z" fill="url(#ob7Body)" stroke="#090c12" stroke-width="2"/>
+  <path d="M176 142 L194 150 L190 160 L174 154 Z" fill="url(#ob7Body)" stroke="#090c12" stroke-width="2"/>
+
+  <!-- Roadster Windshield -->
+  <path d="M38 134 C60 116, 140 116, 162 134 L152 174 C128 164, 72 164, 48 174 Z" fill="url(#ob7Glass)" stroke="#090c12" stroke-width="2.5"/>
+
+  <!-- Open-Top Cockpit Interior + Twin Sport Seats + Roll Hoops -->
+  <path d="M48 174 C72 164, 128 164, 152 174 L146 248 L54 248 Z" fill="#18181b" stroke="#090c12" stroke-width="2"/>
+  <rect x="62" y="190" width="28" height="44" rx="7" fill="#3f3f46" stroke="#090c12" stroke-width="1.5"/>
+  <rect x="110" y="190" width="28" height="44" rx="7" fill="#3f3f46" stroke="#090c12" stroke-width="1.5"/>
+  <circle cx="76" cy="180" r="8" fill="none" stroke="#94a3b8" stroke-width="2.5"/>
+  <path d="M64 248 C64 234, 88 234, 88 248" fill="none" stroke="#e2e8f0" stroke-width="4"/>
+  <path d="M112 248 C112 234, 136 234, 136 248" fill="none" stroke="#e2e8f0" stroke-width="4"/>
+
+  <!-- Mid-Engine Rear Louvers & Diffuser -->
+  <path d="M68 258 L132 258 L124 342 L76 342 Z" fill="#181b22" stroke="#090c12" stroke-width="2"/>
+  <g stroke="#475569" stroke-width="2.5">
+    <line x1="78" y1="274" x2="122" y2="274"/>
+    <line x1="80" y1="290" x2="120" y2="290"/>
+    <line x1="82" y1="306" x2="118" y2="306"/>
+    <line x1="84" y1="322" x2="116" y2="322"/>
+  </g>
+  <rect x="34" y="384" width="44" height="8" rx="3" fill="#ef4444"/>
+  <rect x="122" y="384" width="44" height="8" rx="3" fill="#ef4444"/>
+</svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 218 468" width="218" height="468">
+  <defs>
+    <linearGradient id="ob13Body" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="22%" stop-color="#475569"/>
+      <stop offset="50%" stop-color="#64748b"/>
+      <stop offset="78%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="6" y="64" width="20" height="64" rx="5" fill="#090c10"/>
+  <rect x="192" y="64" width="20" height="64" rx="5" fill="#090c10"/>
+  <rect x="6" y="338" width="20" height="68" rx="5" fill="#090c10"/>
+  <rect x="192" y="338" width="20" height="68" rx="5" fill="#090c10"/>
+
+  <!-- Heavy Armored Bullion Van Body -->
+  <rect x="24" y="14" width="170" height="440" rx="14" fill="url(#ob13Body)" stroke="#05070b" stroke-width="3.5"/>
+  <!-- Front Ram Bumper -->
+  <rect x="34" y="6" width="150" height="14" rx="4" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <rect x="32" y="24" width="30" height="12" rx="3" fill="#e0f2fe"/>
+  <rect x="156" y="24" width="30" height="12" rx="3" fill="#e0f2fe"/>
+
+  <!-- Armored Windshield Slits -->
+  <rect x="44" y="102" width="58" height="28" rx="3" fill="#0f172a" stroke="#020617" stroke-width="2.5"/>
+  <rect x="116" y="102" width="58" height="28" rx="3" fill="#0f172a" stroke="#020617" stroke-width="2.5"/>
+
+  <!-- Mirrors -->
+  <path d="M24 114 L4 122 L8 134 L24 128 Z" fill="#1e293b" stroke="#05070b" stroke-width="2"/>
+  <path d="M194 114 L214 122 L210 134 L194 128 Z" fill="#1e293b" stroke="#05070b" stroke-width="2"/>
+
+  <!-- Riveted Steel Roof Plates & Security Hatch -->
+  <rect x="38" y="156" width="142" height="278" rx="6" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+  <line x1="38" y1="248" x2="180" y2="248" stroke="#1e293b" stroke-width="3"/>
+  <line x1="38" y1="340" x2="180" y2="340" stroke="#1e293b" stroke-width="3"/>
+  <rect x="76" y="268" width="66" height="52" rx="6" fill="#475569" stroke="#0f172a" stroke-width="2.5"/>
+  <circle cx="109" cy="294" r="10" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+
+  <!-- Gold Bullion Stripe -->
+  <rect x="26" y="160" width="8" height="270" fill="#fbbf24"/>
+  <rect x="184" y="160" width="8" height="270" fill="#fbbf24"/>
+
+  <!-- Taillights -->
+  <rect x="34" y="446" width="32" height="8" rx="2" fill="#ef4444"/>
+  <rect x="152" y="446" width="32" height="8" rx="2" fill="#ef4444"/>
+</svg>

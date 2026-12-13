@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 430" width="200" height="430">
+  <defs>
+    <linearGradient id="lmpBody" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#b45309"/>
+      <stop offset="22%" stop-color="#f59e0b"/>
+      <stop offset="50%" stop-color="#fcd34d"/>
+      <stop offset="78%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="lmpGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="50%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="lmpCarbon" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#272d3a"/>
+      <stop offset="100%" stop-color="#11151c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Front Splitter -->
+  <path d="M22 46 C22 14, 178 14, 178 46 L184 90 L16 90 Z" fill="url(#lmpCarbon)" stroke="#05070b" stroke-width="3"/>
+  <path d="M16 340 L184 340 L180 412 C140 420, 60 420, 20 412 Z" fill="url(#lmpCarbon)" stroke="#05070b" stroke-width="3"/>
+
+  <!-- Endurance LMP Closed Fenders & Nose Cone -->
+  <path d="M22 52 C22 24, 58 20, 74 44 L80 28 C90 16, 110 16, 120 28 L126 44 C142 20, 178 24, 178 52 L176 376 C176 396, 146 404, 100 404 C54 404, 24 396, 24 376 Z" fill="url(#lmpBody)" stroke="#090c12" stroke-width="2.5"/>
+
+  <!-- Wheel Arch Louver Vents -->
+  <g fill="#0b0f17">
+    <rect x="30" y="64" width="24" height="36" rx="4"/>
+    <rect x="146" y="64" width="24" height="36" rx="4"/>
+    <rect x="30" y="280" width="24" height="40" rx="4"/>
+    <rect x="146" y="280" width="24" height="40" rx="4"/>
+  </g>
+  <g stroke="#475569" stroke-width="2">
+    <line x1="33" y1="73" x2="51" y2="73"/><line x1="33" y1="82" x2="51" y2="82"/><line x1="33" y1="91" x2="51" y2="91"/>
+    <line x1="149" y1="73" x2="167" y2="73"/><line x1="149" y1="82" x2="167" y2="82"/><line x1="149" y1="91" x2="167" y2="91"/>
+  </g>
+
+  <!-- Endurance Twin LED Headlights -->
+  <path d="M30 42 L58 34 L54 50 L32 54 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
+  <path d="M170 42 L142 34 L146 50 L168 54 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
+
+  <!-- Center Racing Stripe & Carbon Side Pods -->
+  <rect x="92" y="20" width="16" height="84" fill="#111827"/>
+  <path d="M24 146 L52 152 L52 268 L24 274 Z" fill="url(#lmpCarbon)"/>
+  <path d="M176 146 L148 152 L148 268 L176 274 Z" fill="url(#lmpCarbon)"/>
+
+  <!-- Bubble Prototype Canopy -->
+  <path d="M58 134 C60 98, 80 88, 100 88 C120 88, 140 98, 142 134 L136 226 C126 240, 74 240, 64 226 Z" fill="url(#lmpGlass)" stroke="#090c12" stroke-width="3"/>
+  <path d="M68 134 C70 108, 84 98, 100 98 L88 228 L72 222 Z" fill="rgba(255,255,255,0.16)"/>
+
+  <!-- Roof Air Intake & Shark-Fin Stabilizer -->
+  <path d="M88 154 L112 154 L106 238 L94 238 Z" fill="url(#lmpBody)" stroke="#090c12" stroke-width="2"/>
+  <path d="M97 224 L103 224 L102 356 L98 356 Z" fill="#0f172a" stroke="#f59e0b" stroke-width="1"/>
+  <path d="M66 250 L134 250 L128 336 L72 336 Z" fill="url(#lmpCarbon)" opacity="0.88"/>
+
+  <!-- Full-Width Endurance Rear Wing -->
+  <rect x="16" y="346" width="168" height="32" rx="4" fill="url(#lmpCarbon)" stroke="#05070b" stroke-width="2.5"/>
+  <rect x="16" y="346" width="168" height="6" rx="2" fill="url(#lmpBody)"/>
+  <rect x="14" y="338" width="7" height="48" rx="2" fill="url(#lmpBody)" stroke="#090c12" stroke-width="1.5"/>
+  <rect x="179" y="338" width="7" height="48" rx="2" fill="url(#lmpBody)" stroke="#090c12" stroke-width="1.5"/>
+
+  <!-- Taillight Blade & Rain Light -->
+  <rect x="34" y="394" width="44" height="7" rx="3" fill="#ef4444"/>
+  <rect x="122" y="394" width="44" height="7" rx="3" fill="#ef4444"/>
+  <rect x="95" y="396" width="10" height="8" rx="2" fill="#f87171"/>
+</svg>

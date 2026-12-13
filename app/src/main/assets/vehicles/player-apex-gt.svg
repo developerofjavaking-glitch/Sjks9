@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 420" width="200" height="420">
+  <defs>
+    <linearGradient id="bodyMain" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#c25900"/>
+      <stop offset="18%" stop-color="#ff8c00"/>
+      <stop offset="50%" stop-color="#ffb703"/>
+      <stop offset="82%" stop-color="#ff8c00"/>
+      <stop offset="100%" stop-color="#b84a00"/>
+    </linearGradient>
+    <linearGradient id="bodyHood" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffd166"/>
+      <stop offset="55%" stop-color="#ff9f1c"/>
+      <stop offset="100%" stop-color="#d96b00"/>
+    </linearGradient>
+    <linearGradient id="glassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="45%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="carbonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#272c38"/>
+      <stop offset="50%" stop-color="#171a22"/>
+      <stop offset="100%" stop-color="#0f1117"/>
+    </linearGradient>
+    <linearGradient id="headlight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Tires -->
+  <rect x="8" y="62" width="20" height="62" rx="6" fill="#111318" stroke="#05070a" stroke-width="2"/>
+  <rect x="172" y="62" width="20" height="62" rx="6" fill="#111318" stroke="#05070a" stroke-width="2"/>
+  <rect x="6" y="282" width="22" height="72" rx="6" fill="#111318" stroke="#05070a" stroke-width="2"/>
+  <rect x="172" y="282" width="22" height="72" rx="6" fill="#111318" stroke="#05070a" stroke-width="2"/>
+  <!-- Tire tread lines -->
+  <g stroke="#2a2f3a" stroke-width="2">
+    <line x1="10" y1="76" x2="26" y2="76"/><line x1="10" y1="92" x2="26" y2="92"/><line x1="10" y1="108" x2="26" y2="108"/>
+    <line x1="174" y1="76" x2="190" y2="76"/><line x1="174" y1="92" x2="190" y2="92"/><line x1="174" y1="108" x2="190" y2="108"/>
+    <line x1="8" y1="298" x2="26" y2="298"/><line x1="8" y1="318" x2="26" y2="318"/><line x1="8" y1="338" x2="26" y2="338"/>
+    <line x1="174" y1="298" x2="192" y2="298"/><line x1="174" y1="318" x2="192" y2="318"/><line x1="174" y1="338" x2="192" y2="338"/>
+  </g>
+
+  <!-- Carbon Front Splitter & Side Skirts -->
+  <path d="M24 58 C28 18, 66 8, 100 8 C134 8, 172 18, 176 58 L182 365 C182 396, 152 408, 100 408 C48 408, 18 396, 18 365 Z" fill="url(#carbonGrad)" stroke="#05070b" stroke-width="3"/>
+
+  <!-- Main Sculpted Hypercar Body -->
+  <path d="M26 70 C28 32, 62 16, 100 16 C138 16, 172 32, 174 70 L176 135 C166 144, 166 244, 176 260 L178 355 C178 386, 148 398, 100 398 C52 398, 22 386, 22 355 L24 260 C34 244, 34 144, 24 135 Z" fill="url(#bodyMain)" stroke="#090c12" stroke-width="2.5"/>
+
+  <!-- Hood Sculpting & Carbon Air Ducts -->
+  <path d="M56 26 C78 18, 122 18, 144 26 L132 106 C112 100, 88 100, 68 106 Z" fill="url(#bodyHood)"/>
+  <path d="M40 48 L66 42 L74 90 L44 96 Z" fill="#0d1118" stroke="#1e293b" stroke-width="1.5"/>
+  <path d="M160 48 L134 42 L126 90 L156 96 Z" fill="#0d1118" stroke="#1e293b" stroke-width="1.5"/>
+  <path d="M88 22 L112 22 L106 102 L94 102 Z" fill="rgba(255,255,255,0.2)"/>
+
+  <!-- LED Headlight Clusters -->
+  <path d="M28 56 C30 34, 46 24, 62 24 L52 44 L34 64 Z" fill="#0b0f17"/>
+  <path d="M31 54 C33 38, 46 29, 58 28 L52 36 L36 56 Z" fill="url(#headlight)"/>
+  <path d="M172 56 C170 34, 154 24, 138 24 L148 44 L166 64 Z" fill="#0b0f17"/>
+  <path d="M169 54 C167 38, 154 29, 142 28 L148 36 L164 56 Z" fill="url(#headlight)"/>
+
+  <!-- Side Aero Intakes & Mirrors -->
+  <path d="M24 152 L42 162 L40 242 L24 252 Z" fill="#0d1017"/>
+  <path d="M176 152 L158 162 L160 242 L176 252 Z" fill="#0d1017"/>
+  <path d="M26 142 L6 150 L12 160 L30 154 Z" fill="url(#bodyMain)" stroke="#090c12" stroke-width="2"/>
+  <path d="M174 142 L194 150 L188 160 L170 154 Z" fill="url(#bodyMain)" stroke="#090c12" stroke-width="2"/>
+
+  <!-- Teardrop Glass Cockpit Canopy -->
+  <path d="M44 144 C46 108, 72 96, 100 96 C128 96, 154 108, 156 144 L144 238 C132 252, 68 252, 56 238 Z" fill="url(#glassGrad)" stroke="#090c12" stroke-width="3"/>
+  <!-- Glass Specular Reflection -->
+  <path d="M54 142 C56 116, 76 106, 100 106 L82 238 L62 232 Z" fill="rgba(255,255,255,0.12)"/>
+  <line x1="100" y1="98" x2="100" y2="144" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Roof Scoop & Mid-Engine Carbon Louvers -->
+  <path d="M88 158 C88 148, 112 148, 112 158 L110 244 L90 244 Z" fill="url(#bodyMain)" stroke="#090c12" stroke-width="2"/>
+  <path d="M62 254 L138 254 L130 344 L70 344 Z" fill="url(#carbonGrad)" stroke="#090c12" stroke-width="2"/>
+  <g stroke="#3f4756" stroke-width="2.5" stroke-linecap="round">
+    <line x1="72" y1="270" x2="94" y2="278"/><line x1="128" y1="270" x2="106" y2="278"/>
+    <line x1="74" y1="290" x2="94" y2="298"/><line x1="126" y1="290" x2="106" y2="298"/>
+    <line x1="76" y1="310" x2="94" y2="318"/><line x1="124" y1="310" x2="106" y2="318"/>
+  </g>
+  <!-- Center spine -->
+  <path d="M96 244 L104 244 L102 356 L98 356 Z" fill="url(#bodyHood)"/>
+
+  <!-- Swan-Neck Carbon Rear Wing -->
+  <path d="M22 336 C55 344, 145 344, 178 336 L176 364 C144 370, 56 370, 24 364 Z" fill="url(#carbonGrad)" stroke="#05070b" stroke-width="2.5"/>
+  <rect x="20" y="330" width="6" height="40" rx="2" fill="url(#bodyMain)" stroke="#090c12" stroke-width="1.5"/>
+  <rect x="174" y="330" width="6" height="40" rx="2" fill="url(#bodyMain)" stroke="#090c12" stroke-width="1.5"/>
+
+  <!-- Taillights, Diffuser & Quad Exhausts -->
+  <path d="M34 384 L74 388 L70 396 L36 392 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.5"/>
+  <path d="M166 384 L126 388 L130 396 L164 392 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.5"/>
+  <rect x="82" y="394" width="14" height="12" rx="3" fill="#475569" stroke="#090c12" stroke-width="1.5"/>
+  <rect x="104" y="394" width="14" height="12" rx="3" fill="#475569" stroke="#090c12" stroke-width="1.5"/>
+  <circle cx="89" cy="400" r="3.5" fill="#0f172a"/>
+  <circle cx="111" cy="400" r="3.5" fill="#0f172a"/>
+</svg>

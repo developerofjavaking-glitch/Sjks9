@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 422" width="200" height="422">
+  <defs>
+    <linearGradient id="ob4Body" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="22%" stop-color="#cbd5e1"/>
+      <stop offset="50%" stop-color="#f1f5f9"/>
+      <stop offset="78%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <linearGradient id="ob4Glass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="8" y="64" width="16" height="58" rx="5" fill="#0f1217"/>
+  <rect x="176" y="64" width="16" height="58" rx="5" fill="#0f1217"/>
+  <rect x="8" y="286" width="16" height="60" rx="5" fill="#0f1217"/>
+  <rect x="176" y="286" width="16" height="60" rx="5" fill="#0f1217"/>
+
+  <path d="M28 52 C32 20, 62 12, 100 12 C138 12, 168 20, 172 52 L174 374 C172 398, 146 408, 100 408 C54 408, 28 398, 26 374 Z" fill="url(#ob4Body)" stroke="#090c12" stroke-width="3"/>
+
+  <!-- Grille & Executive Headlights -->
+  <path d="M68 14 L132 14 L126 24 L74 24 Z" fill="#1e293b"/>
+  <path d="M32 42 L58 22 L62 38 L36 52 Z" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+  <path d="M168 42 L142 22 L138 38 L164 52 Z" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Mirrors -->
+  <path d="M24 142 L6 150 L10 160 L26 154 Z" fill="url(#ob4Body)" stroke="#090c12" stroke-width="2"/>
+  <path d="M176 142 L194 150 L190 160 L174 154 Z" fill="url(#ob4Body)" stroke="#090c12" stroke-width="2"/>
+
+  <!-- Windshield, Sunroof & Rear Glass -->
+  <path d="M40 132 C62 118, 138 118, 160 132 L148 186 L52 186 Z" fill="url(#ob4Glass)" stroke="#090c12" stroke-width="2.5"/>
+  <path d="M52 186 L148 186 L146 284 L54 284 Z" fill="url(#ob4Body)" stroke="#090c12" stroke-width="2"/>
+  <rect x="64" y="198" width="72" height="62" rx="8" fill="url(#ob4Glass)" stroke="#334155" stroke-width="2"/>
+  <path d="M54 284 L146 284 L154 342 L46 342 Z" fill="url(#ob4Glass)" stroke="#090c12" stroke-width="2.5"/>
+
+  <!-- Full-Width Chrome & LED Taillights -->
+  <rect x="34" y="388" width="44" height="9" rx="3" fill="#ef4444"/>
+  <rect x="122" y="388" width="44" height="9" rx="3" fill="#ef4444"/>
+  <line x1="78" y1="392" x2="122" y2="392" stroke="#94a3b8" stroke-width="2.5"/>
+</svg>
