@@ -26,14 +26,15 @@
 
 ## Overview
 
-**Apex Highway** (`com.apexhighway.game.boom`) pairs a native Android shell (`MainActivity.java`) with an offline-bundled arcade racing engine served securely through `WebViewAssetLoader` at `https://appassets.androidplatform.net/`. All sprites, vector cars, animated GIFs, custom fonts, and Web Audio sound effects live locally inside `app/src/main/assets/` — zero internet connection required.
+**Apex Highway** (`com.apexhighway.game.boom`) is a **100% native Android arcade highway racer** built with **Kotlin, Java, Jetpack Compose, and a hardware-accelerated 60+ FPS Canvas engine** (zero WebView). All sprites, vector vehicles, animated GIFs, custom fonts, and native audio assets live locally inside `app/src/main/assets/` and `res/font/`.
 
 ### Highlights
 
-- **100% Offline Architecture** — Bundled HTML/JS/CSS, fonts, SVG vehicles, animated GIFs, and audio (`opening.wav`, `carsound.mp3`, `collect.wav`, `carhit.mp3`) with zero network permissions.
+- **Smooth 60+ FPS Native Engine** — Pre-cached SVG/PNG/GIF bitmaps in memory, zero-allocation entity pools, and VSync-locked rendering for lag-free gameplay.
+- **100% Offline Architecture** — Bundled vehicle SVGs, animated GIFs, custom fonts, `SoundPool` SFX, and `MediaPlayer` engine audio (`opening.wav`, `carsound.mp3`, `collect.wav`, `carhit.mp3`).
 - **Immersive Fullscreen Gameplay** — Edge-to-edge layout with display cutout support, portrait lock, keep-screen-on, and haptic crash feedback (`VIBRATE`).
-- **Persistent Local Progress** — Saves best score, coins, XP, unlocked cars, and settings reliably via `localStorage` under a real HTTPS origin.
-- **Smart Lifecycle & Back Controls** — Auto-pauses race and audio when backgrounded; pressing Back once pauses the race (`Escape`), and pressing Back again within 2 seconds exits.
+- **Persistent Local Progress** — Saves best score, coins, XP, unlocked cars, paint finishes, awards, and steering settings in `SharedPreferences`.
+- **Smart Lifecycle & Back Controls** — Auto-pauses race and audio when backgrounded; pressing Back pauses the race or navigates cleanly back to the Home menu.
 
 ---
 
@@ -118,7 +119,7 @@ Weave past **14 unique traffic vehicles** — from superbikes and city taxis to 
 | **Package Name (`applicationId`)** | `com.apexhighway.game.boom` |
 | **Minimum SDK** | Android 5.0 (API 21) |
 | **Target / Compile SDK** | Android 14 (API 34) |
-| **Main Activity** | `app/src/main/java/com/apexhighway/game/boom/MainActivity.java` |
+| **Main Activity** | `app/src/main/java/com/apexhighway/game/boom/MainActivity.kt` |
 
 ---
 
@@ -131,20 +132,24 @@ Weave past **14 unique traffic vehicles** — from superbikes and city taxis to 
 │   └── src/main/
 │       ├── AndroidManifest.xml
 │       ├── assets/
-│       │   ├── index.html                  # Game entry point
-│       │   ├── assets/                     # Built JS/CSS bundle + offline fonts
 │       │   ├── awards/*.gif                # 11 animated achievement badges
 │       │   ├── powerups/*.gif              # 5 animated power-up sprites
 │       │   ├── vehicles/*.svg              # 7 player cars + 14 obstacle vehicles
-│       │   └── *.mp3 / *.wav / *.png       # Audio effects & game sprites
+│       │   └── *.mp3 / *.wav / *.png / *.jpg / *.gif  # Audio, logo, road, coins & obstacles
 │       ├── java/com/apexhighway/game/boom/
-│       │   └── MainActivity.java           # Immersive WebView shell & AssetLoader
-│       └── res/                            # Adaptive icons, colors, strings, themes
+│       │   ├── MainActivity.kt             # Edge-to-edge Compose host & VSync frame loop
+│       │   ├── assets/GameAssetCache.java  # Background SVG/PNG/GIF frame pre-decoder
+│       │   ├── audio/SoundEngine.java      # Low-latency SoundPool + MediaPlayer + haptics
+│       │   ├── data/GamePreferences.kt     # Persistent local progression & settings
+│       │   ├── engine/HighwayEngine.kt     # Zero-allocation physics, biomes & spawners
+│       │   ├── engine/HighwayRenderer.kt   # Hardware-accelerated Canvas renderer
+│       │   ├── model/GameModels.kt         # 8 cars, 10 paints, 22 obstacles, 8 biomes, 10 awards
+│       │   └── ui/                         # Jetpack Compose HUD, Garage, Awards & Settings
+│       └── res/                            # Adaptive icons, bundled fonts, colors, strings, themes
 ├── build.gradle
 ├── settings.gradle
 ├── gradle.properties
 ├── gradlew / gradlew.bat
-├── update-game.sh / update-game.bat        # Sync web-game/ build into app/assets
 └── LICENSE
 ```
 
