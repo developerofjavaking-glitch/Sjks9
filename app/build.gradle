@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.noman.apexhighway'
+    namespace 'com.apexhighway.game.boom'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.noman.apexhighway"
+        applicationId "com.apexhighway.game.boom"
         minSdk 21
         targetSdk 34
         versionCode 1
