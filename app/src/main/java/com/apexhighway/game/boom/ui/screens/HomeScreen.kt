@@ -1,6 +1,16 @@
 package com.apexhighway.game.boom.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,18 +53,28 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.apexhighway.game.boom.R
 import com.apexhighway.game.boom.assets.GameAssetCache
 import com.apexhighway.game.boom.data.PlayerProgress
 import com.apexhighway.game.boom.model.Difficulty
 import com.apexhighway.game.boom.model.GameCatalog
 import com.apexhighway.game.boom.model.ScreenRoute
+import com.apexhighway.game.boom.ui.components.ApexPanel
 import com.apexhighway.game.boom.ui.components.AssetImage
+import com.apexhighway.game.boom.ui.components.CoinPill
+import com.apexhighway.game.boom.ui.components.RacingStripeBar
+import com.apexhighway.game.boom.ui.components.TelemetryChip
+import com.apexhighway.game.boom.ui.components.chamferShape
+import com.apexhighway.game.boom.ui.theme.ApexColors
 import kotlinx.coroutines.delay
 
 @Composable
@@ -71,6 +91,17 @@ fun HomeScreen(
             tipIndex = (tipIndex + 1) % GameCatalog.tips.size
         }
     }
+
+    val pulseTransition = rememberInfiniteTransition(label = "ignition_pulse")
+    val ctaGlowScale by pulseTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.018f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1100),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "cta_scale"
+    )
 
     val currentCar = remember(progress.selectedCarId) {
         GameCatalog.playerCars.find { it.id == progress.selectedCarId } ?: GameCatalog.playerCars.first()
@@ -96,20 +127,21 @@ fun HomeScreen(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        Color(0xD807090F),
-                        Color(0x6607090F),
-                        Color(0xEE07090F)
+                        Color(0xE605070B),
+                        Color(0x4D05070B),
+                        Color(0x5A05070B),
+                        Color(0xF205070B)
                     )
                 )
             )
             .systemBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 560.dp),
+                .widthIn(max = 580.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
@@ -120,38 +152,16 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TelemetryChip(
-                    label = "BEST SCORE",
+                    label = "BEST",
                     value = progress.bestScore.toString(),
-                    accent = MaterialTheme.colorScheme.secondary
+                    accent = ApexColors.Cyan
                 )
 
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color(0xCC0E1420),
-                    border = BorderStroke(1.dp, Color(0x55FACC15))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AssetImage(
-                            assetPath = "star-coin.gif",
-                            contentDescription = "Star Coins",
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "${progress.totalCoins}",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color(0xFFFACC15)
-                        )
-                    }
-                }
+                CoinPill(amountText = "${progress.totalCoins}")
 
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color(0xCC0E1420),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f))
+                ApexPanel(
+                    accent = ApexColors.Emerald.copy(alpha = 0.45f),
+                    cutDp = 10.dp
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -159,62 +169,130 @@ fun HomeScreen(
                     ) {
                         Text(
                             text = "LVL ${progress.rankLevel}",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.tertiary
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = ApexColors.Emerald
                         )
-                        Spacer(Modifier.height(2.dp))
+                        Spacer(Modifier.height(3.dp))
                         LinearProgressIndicator(
                             progress = { xpIntoRank },
                             modifier = Modifier
-                                .width(54.dp)
+                                .width(56.dp)
                                 .height(4.dp)
                                 .clip(RoundedCornerShape(999.dp)),
-                            color = MaterialTheme.colorScheme.tertiary,
+                            color = ApexColors.Emerald,
                             trackColor = Color(0x33FFFFFF)
                         )
                     }
                 }
             }
 
-            // Center Hero Brand + Active Ride Showroom Pill
+            // Center Asymmetric Motorsport Hero Visor + Active Chassis Dock
             Column(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                val heroShape = chamferShape(16.dp)
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = Color(0x880E1420),
-                    border = BorderStroke(1.dp, Color(0x33FF9F1C))
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = heroShape,
+                    color = ApexColors.CarbonPanel,
+                    border = BorderStroke(1.dp, Color(0x44FF9F1C))
                 ) {
-                    AssetImage(
-                        assetPath = "game-logo.png",
-                        contentDescription = "Apex Highway Logo",
+                    Box(
                         modifier = Modifier
-                            .padding(8.dp)
-                            .size(136.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                    )
+                            .fillMaxWidth()
+                            .height(144.dp)
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.img_home_hero),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.matchParentSize(),
+                            alpha = 0.78f
+                        )
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            Color(0xEA05070B),
+                                            Color(0xAA05070B),
+                                            Color(0x5505070B)
+                                        )
+                                    )
+                                )
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                shape = chamferShape(12.dp),
+                                color = Color(0xCC05070B),
+                                border = BorderStroke(1.dp, ApexColors.Amber.copy(alpha = 0.6f))
+                            ) {
+                                AssetImage(
+                                    assetPath = "game-logo.png",
+                                    contentDescription = "Apex Highway Logo",
+                                    modifier = Modifier
+                                        .padding(6.dp)
+                                        .size(86.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                )
+                            }
+
+                            Spacer(Modifier.width(14.dp))
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = ApexColors.Cyan.copy(alpha = 0.16f),
+                                    border = BorderStroke(1.dp, ApexColors.Cyan.copy(alpha = 0.4f))
+                                ) {
+                                    Text(
+                                        text = "4-LANE NITRO CIRCUIT",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = ApexColors.Cyan,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                                Spacer(Modifier.height(5.dp))
+                                Text(
+                                    text = "APEX",
+                                    style = MaterialTheme.typography.displayLarge,
+                                    color = Color(0xFFF8FAFC)
+                                )
+                                Text(
+                                    text = "HIGHWAY",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = ApexColors.Amber
+                                )
+                            }
+                        }
+
+                        RacingStripeBar(
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(10.dp))
 
-                Text(
-                    text = "APEX HIGHWAY",
-                    style = MaterialTheme.typography.displayLarge,
-                    color = Color(0xFFF8FAFC)
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                // Interactive Equipped Car Preview Card -> Tap opens Garage
+                // Interactive Pit-Dock Preview Card -> Garage
+                val dockShape = chamferShape(14.dp)
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(dockShape)
                         .clickable { onNavigate(ScreenRoute.GARAGE) }
                         .testTag("home_car_preview"),
-                    shape = RoundedCornerShape(18.dp),
-                    color = Color(0xCC0E1420),
-                    border = BorderStroke(1.dp, currentPaint.swatch.copy(alpha = 0.55f))
+                    shape = dockShape,
+                    color = ApexColors.CarbonPanel,
+                    border = BorderStroke(1.dp, currentPaint.swatch.copy(alpha = 0.58f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -222,15 +300,23 @@ fun HomeScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(width = 48.dp, height = 64.dp)
+                                .size(width = 50.dp, height = 68.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF07090F)),
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(
+                                            currentPaint.swatch.copy(alpha = 0.30f),
+                                            Color(0xFF05070B)
+                                        )
+                                    )
+                                )
+                                .border(1.dp, currentPaint.swatch.copy(alpha = 0.35f), RoundedCornerShape(10.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             AssetImage(
                                 assetPath = currentCar.assetPath,
                                 contentDescription = currentCar.name,
-                                modifier = Modifier.size(width = 36.dp, height = 56.dp),
+                                modifier = Modifier.size(width = 36.dp, height = 58.dp),
                                 colorFilter = paintFilter
                             )
                         }
@@ -246,21 +332,22 @@ fun HomeScreen(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Surface(
-                                    shape = RoundedCornerShape(6.dp),
+                                    shape = RoundedCornerShape(5.dp),
                                     color = currentPaint.swatch.copy(alpha = 0.2f)
                                 ) {
                                     Text(
                                         text = currentCar.carClass,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = currentPaint.swatch,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                                     )
                                 }
                             }
+                            Spacer(Modifier.height(2.dp))
                             Text(
-                                text = "${currentPaint.name} • SPD ${currentCar.speedRating}/10 • ${progress.unlockedAwardIds.size}/${GameCatalog.awards.size} Awards",
+                                text = "${currentPaint.name} • SPD ${currentCar.speedRating}/10 • N2O ${currentCar.nitroRating}/10 • ${progress.unlockedAwardIds.size}/${GameCatalog.awards.size} Trophies",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFF94A3B8),
+                                color = ApexColors.MutedText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -268,7 +355,7 @@ fun HomeScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = "Open Garage",
-                            tint = Color(0xFF94A3B8)
+                            tint = currentPaint.swatch
                         )
                     }
                 }
@@ -279,46 +366,50 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Difficulty Selector with Multipliers
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xCC0E1420))
-                        .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(16.dp))
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                // Difficulty Selector
+                ApexPanel(
+                    modifier = Modifier.fillMaxWidth(),
+                    accent = ApexColors.Hairline,
+                    cutDp = 12.dp
                 ) {
-                    Difficulty.entries.forEach { diff ->
-                        val selected = diff == progress.difficulty
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(50.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Difficulty.entries.forEach { diff ->
+                            val selected = diff == progress.difficulty
+                            val pillShape = chamferShape(8.dp)
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp)
+                                    .clip(pillShape)
+                                    .background(
+                                        if (selected) ApexColors.Amber else Color.Transparent
+                                    )
+                                    .clickable { onSelectDifficulty(diff) }
+                                    .testTag("difficulty_${diff.name.lowercase()}"),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = diff.label.uppercase(),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (selected) Color(0xFF05070B) else Color(0xFFE2E8F0)
                                 )
-                                .clickable { onSelectDifficulty(diff) }
-                                .testTag("difficulty_${diff.name.lowercase()}"),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = diff.label.uppercase(),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) Color(0xFF07090F) else Color(0xFFE2E8F0)
-                            )
-                            Text(
-                                text = diff.badge,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (selected) Color(0xCC07090F) else Color(0xFF94A3B8)
-                            )
+                                Text(
+                                    text = diff.badge,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (selected) Color(0xCC05070B) else ApexColors.MutedText
+                                )
+                            }
                         }
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
 
                 // Primary Ignition CTA
                 Button(
@@ -326,11 +417,15 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(60.dp)
+                        .graphicsLayer {
+                            scaleX = ctaGlowScale
+                            scaleY = ctaGlowScale
+                        }
                         .testTag("start_race_button"),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = chamferShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = Color(0xFF07090F)
+                        containerColor = ApexColors.Amber,
+                        contentColor = Color(0xFF05070B)
                     )
                 ) {
                     Icon(
@@ -340,7 +435,7 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "RACE NOW",
+                        text = "IGNITION • RACE NOW",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -351,12 +446,12 @@ fun HomeScreen(
                 // Secondary Nav Row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     MenuActionTile(
                         icon = Icons.Filled.DirectionsCar,
                         label = "GARAGE",
-                        accent = MaterialTheme.colorScheme.primary,
+                        accent = ApexColors.Amber,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("nav_garage_button"),
@@ -364,8 +459,8 @@ fun HomeScreen(
                     )
                     MenuActionTile(
                         icon = Icons.Filled.EmojiEvents,
-                        label = "AWARDS",
-                        accent = Color(0xFFFACC15),
+                        label = "TROPHIES",
+                        accent = ApexColors.Gold,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("nav_awards_button"),
@@ -373,8 +468,8 @@ fun HomeScreen(
                     )
                     MenuActionTile(
                         icon = Icons.Filled.Settings,
-                        label = "SETTINGS",
-                        accent = MaterialTheme.colorScheme.secondary,
+                        label = "SETUP",
+                        accent = ApexColors.Cyan,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("nav_settings_button"),
@@ -382,41 +477,24 @@ fun HomeScreen(
                     )
                 }
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
 
-                Text(
-                    text = GameCatalog.tips[tipIndex],
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF94A3B8),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
+                AnimatedContent(
+                    targetState = GameCatalog.tips[tipIndex],
+                    transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(220)) },
+                    label = "pro_tip"
+                ) { tip ->
+                    Text(
+                        text = tip,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ApexColors.MutedText,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+                }
             }
-        }
-    }
-}
-
-@Composable
-private fun TelemetryChip(label: String, value: String, accent: Color) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = Color(0xCC0E1420),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f))
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF94A3B8)
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge,
-                color = accent
-            )
         }
     }
 }
@@ -429,14 +507,15 @@ private fun MenuActionTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val tileShape = chamferShape(11.dp)
     Surface(
         modifier = modifier
             .height(58.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(tileShape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xCC0E1420),
-        border = BorderStroke(1.dp, Color(0x2EFFFFFF))
+        shape = tileShape,
+        color = ApexColors.CarbonPanel,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.30f))
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),

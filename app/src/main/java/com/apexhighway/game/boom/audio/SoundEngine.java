@@ -207,8 +207,8 @@ public final class SoundEngine {
 
     public synchronized void updateEngineSpeed(float speedRatio, boolean nitroActive) {
         if (!isForeground || !safeIsPlaying(enginePlayer)) return;
-        float clamped = Math.max(0f, Math.min(1.4f, speedRatio));
-        float targetRate = Math.max(0.84f, Math.min(1.56f, 0.85f + clamped * 0.44f + (nitroActive ? 0.22f : 0f)));
+        float clamped = Math.max(0f, Math.min(1.0f, speedRatio));
+        float targetRate = Math.max(0.84f, Math.min(1.56f, 0.82f + clamped * 0.56f + (nitroActive ? 0.14f : 0f)));
         if (Math.abs(targetRate - lastEngineRate) < 0.04f) return;
         lastEngineRate = targetRate;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {

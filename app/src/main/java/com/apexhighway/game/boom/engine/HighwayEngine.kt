@@ -171,7 +171,7 @@ class HighwayEngine(
         private set
     var raceElapsedSec = 0f
         private set
-    var roadScrollPx = 0f
+    var roadScrollPx = 0.0
         private set
     var score = 0f
         private set
@@ -276,7 +276,9 @@ class HighwayEngine(
         lightningAlpha = 0f
         shakeTimer = 0f
         invulnTimer = 0f
-        speedPxPerSec = viewHeight * 0.25f
+        val speedUnit = max(viewHeight, roadWidth * 2.15f)
+        speedPxPerSec = speedUnit * 0.28f
+        speedRatio = ((speedPxPerSec / max(1f, speedUnit)) * 255f / 460f).coerceIn(0.16f, 1f)
         playerNormX = LANE_OFFSETS[1]
         playerVx = 0f
         playerTiltDeg = 0f
@@ -362,27 +364,30 @@ class HighwayEngine(
         val magnetActive = hasPowerUp(PowerUpType.MAGNET)
         val doubleActive = hasPowerUp(PowerUpType.DOUBLE)
 
-        // Responsive, smooth speed curve tied to car stats, difficulty & logarithmic level growth
-        val launchRamp = min(1f, 0.45f + raceElapsedSec / 0.70f)
-        val carSpeedFactor = 0.90f + selectedCar.speedRating * 0.025f
-        val levelSpeedScale = 1f + ln(1f + (level - 1) * 0.24f) * 0.56f
-        val baseSpeed = viewHeight * 0.55f * difficulty.speedMult * carSpeedFactor * levelSpeedScale * launchRamp
+        // Responsive, frame-rate independent speed curve tied to car stats, difficulty & capped level growth
+        val speedUnit = max(1f, max(viewHeight, roadWidth * 2.15f))
+        val launchRamp = min(1f, 0.48f + raceElapsedSec / 0.65f)
+        val carSpeedFactor = 0.84f + selectedCar.speedRating * 0.036f
+        val levelSpeedScale = min(1.58f, 1f + ln(1f + (level - 1) * 0.20f) * 0.44f)
+        val baseSpeed = speedUnit * 0.52f * difficulty.speedMult * carSpeedFactor * levelSpeedScale * launchRamp
 
         val targetSpeed = when {
-            nitroActive -> baseSpeed * (1.50f + selectedCar.nitroRating * 0.022f)
-            slowActive -> baseSpeed * 0.72f
+            nitroActive -> baseSpeed * (1.46f + selectedCar.nitroRating * 0.022f)
+            slowActive -> baseSpeed * 0.85f
             else -> baseSpeed
         }
-        speedPxPerSec += (targetSpeed - speedPxPerSec) * min(1f, dt * 6.5f)
-        speedRatio = (speedPxPerSec / max(1f, viewHeight * 1.15f)).coerceIn(0.15f, 1.35f)
-        roadScrollPx += speedPxPerSec * dt
+        val speedLerp = 1f - kotlin.math.exp(-6.5f * dt)
+        speedPxPerSec += (targetSpeed - speedPxPerSec) * speedLerp
+        val kmhFloat = (speedPxPerSec / speedUnit) * 255f
+        speedRatio = (kmhFloat / 460f).coerceIn(0.16f, 1.0f)
+        roadScrollPx += (speedPxPerSec * dt).toDouble()
 
         // Distance, score, level & biome
-        val metersStep = (speedPxPerSec / max(1f, viewHeight)) * 70f * dt
+        val metersStep = (kmhFloat / 3.6f) * dt
         distanceM += metersStep
-        score += metersStep * 0.45f * difficulty.scoreMult * (if (doubleActive) 2f else 1f)
+        score += metersStep * 0.42f * difficulty.scoreMult * (if (doubleActive) 2f else 1f)
 
-        val newLevel = 1 + (distanceM / 350f).toInt()
+        val newLevel = 1 + (distanceM / 500f).toInt()
         if (newLevel > level) {
             level = newLevel
             if (level > maxLevelReached) maxLevelReached = level
@@ -397,7 +402,7 @@ class HighwayEngine(
         }
 
         val targetRain = if (isRaining) 1f else 0f
-        rainIntensity += (targetRain - rainIntensity) * min(1f, dt * 2f)
+        rainIntensity += (targetRain - rainIntensity) * (1f - kotlin.math.exp(-2.2f * dt))
         if (isRaining) {
             lightningCooldown -= dt
             if (lightningCooldown <= 0f) {
@@ -454,15 +459,16 @@ class HighwayEngine(
             }
         }
 
-        // Spawners
-        trafficSpawnTimer -= dt
+        // Spawners (paced consistently across Slow-Mo and high levels)
+        val spawnTick = if (slowActive) dt * 0.55f else dt
+        trafficSpawnTimer -= spawnTick
         if (trafficSpawnTimer <= 0f) {
             spawnTrafficCar()
-            val minGap = (0.44f * difficulty.gapMult / (1f + (level - 1) * 0.06f)).coerceIn(0.24f, 0.80f)
-            trafficSpawnTimer = minGap + Random.nextFloat() * 0.36f
+            val minGap = (0.48f * difficulty.gapMult / (1f + (level - 1) * 0.045f)).coerceIn(0.28f, 0.84f)
+            trafficSpawnTimer = minGap + Random.nextFloat() * 0.34f
         }
 
-        coinSpawnTimer -= dt
+        coinSpawnTimer -= spawnTick
         if (coinSpawnTimer <= 0f) {
             spawnCoinArc()
             coinSpawnTimer = 1.35f + Random.nextFloat() * 1.0f
@@ -564,7 +570,7 @@ class HighwayEngine(
         }
 
         // Traffic movement with anti-overlap braking AI + swept superellipse collision + Near-Miss checks
-        val slowMult = if (slowActive) 0.42f else 1f
+        val slowMult = if (slowActive) 0.54f else 1f
         for (i in trafficPool.indices) {
             val car = trafficPool[i]
             if (!car.active) continue
@@ -573,7 +579,7 @@ class HighwayEngine(
             val cW = roadWidth * car.wScale
             val cH = cW * car.aspectRatio
             var relSpeed = speedPxPerSec * (1f - car.speedRatio) * slowMult
-            relSpeed = max(viewHeight * 0.14f * slowMult, relSpeed)
+            relSpeed = max(speedUnit * 0.16f * slowMult, relSpeed)
             var nextY = prevY + relSpeed * dt
 
             // Check ahead car in same lane to prevent overlapping / stacking
@@ -671,10 +677,11 @@ class HighwayEngine(
     }
 
     private fun stepAttractMode(dt: Float) {
-        val cruiseSpeed = viewHeight * 0.44f
+        val speedUnit = max(1f, max(viewHeight, roadWidth * 2.15f))
+        val cruiseSpeed = speedUnit * 0.42f
         speedPxPerSec = cruiseSpeed
-        speedRatio = 0.38f
-        roadScrollPx += cruiseSpeed * dt
+        speedRatio = ((cruiseSpeed / speedUnit) * 255f / 460f).coerceIn(0.16f, 1f)
+        roadScrollPx += (cruiseSpeed * dt).toDouble()
         updateScenery(cruiseSpeed, dt)
         updateVfxPools(cruiseSpeed, dt)
 
@@ -814,7 +821,11 @@ class HighwayEngine(
         slot.y = -210f - Random.nextFloat() * 75f
         slot.wScale = obs.wScale
         slot.aspectRatio = obs.aspectRatio
-        slot.speedRatio = 0.28f + Random.nextFloat() * 0.24f
+        slot.speedRatio = when {
+            obs.wScale >= 0.156f -> 0.24f + Random.nextFloat() * 0.14f
+            obs.wScale >= 0.144f -> 0.30f + Random.nextFloat() * 0.16f
+            else -> 0.36f + Random.nextFloat() * 0.18f
+        }
         slot.isBraking = false
         slot.nearMissed = false
     }
@@ -955,8 +966,10 @@ class HighwayEngine(
         for ((k, v) in powerTimers) {
             if (v > 0f) activePu[k] = v / k.durationSec
         }
-        val levelPct = ((distanceM % 350f) / 350f).coerceIn(0f, 1f)
-        val kmh = (speedPxPerSec / max(1f, viewHeight) * 265f).toInt().coerceIn(85, 425)
+        val levelPct = ((distanceM % 500f) / 500f).coerceIn(0f, 1f)
+        val speedUnit = max(1f, max(viewHeight, roadWidth * 2.15f))
+        val kmhFloat = (speedPxPerSec / speedUnit) * 255f
+        val kmh = kmhFloat.toInt().coerceIn(80, 460)
         return HudSnapshot(
             score = score.toInt(),
             distanceM = distanceM.toInt(),
@@ -965,7 +978,7 @@ class HighwayEngine(
             levelProgress = levelPct,
             biomeName = currentBiome.name,
             speedKmh = kmh,
-            speedRatio = (kmh / 425f).coerceIn(0.18f, 1f),
+            speedRatio = (kmhFloat / 460f).coerceIn(0.16f, 1f),
             smashes = smashes,
             nearMisses = nearMisses,
             comboCount = comboCount,

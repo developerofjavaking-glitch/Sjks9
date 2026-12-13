@@ -39,6 +39,18 @@ class HighwayRenderer(
         color = 0xDDF8FAFC.toInt()
         style = Paint.Style.FILL
     }
+    private val trackWearPaint = Paint().apply {
+        color = 0x1E000000
+        style = Paint.Style.FILL
+    }
+    private val chevronPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x1CFFFFFF
+        style = Paint.Style.STROKE
+        strokeWidth = 6f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val chevronPath = Path()
     private val sceneryPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sceneryDetailPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -115,7 +127,7 @@ class HighwayRenderer(
 
         val curbW = engine.roadWidth * 0.038f
         val segH = 44f
-        val curbOffset = engine.roadScrollPx % (segH * 2f)
+        val curbOffset = (engine.roadScrollPx % (segH * 2.0)).toFloat()
         var y = -segH * 2f + curbOffset
         var toggle = false
         while (y < h + segH) {
@@ -134,9 +146,10 @@ class HighwayRenderer(
                 asphaltPaint.shader = roadShader
             }
             val laneScale = (engine.roadWidth * 0.25f) / roadBmp.width.toFloat()
+            val texPeriod = max(1.0, (roadBmp.height * laneScale).toDouble())
             shaderMatrix.reset()
             shaderMatrix.setScale(laneScale, laneScale)
-            shaderMatrix.postTranslate(roadLeft, engine.roadScrollPx % (roadBmp.height * laneScale))
+            shaderMatrix.postTranslate(roadLeft, (engine.roadScrollPx % texPeriod).toFloat())
             roadShader?.setLocalMatrix(shaderMatrix)
             canvas.drawRect(roadLeft, 0f, roadRight, h, asphaltPaint)
 
@@ -152,14 +165,41 @@ class HighwayRenderer(
             canvas.drawRect(roadLeft, 0f, roadRight, h, wetGlossPaint)
         }
 
-        // Edge strips
+        // Subtle longitudinal lane tire-wear tracks
+        val trackHalfW = engine.roadWidth * 0.055f
+        for (laneOffset in HighwayEngine.LANE_OFFSETS) {
+            val lcx = engine.roadCenterX + laneOffset * engine.roadWidth
+            canvas.drawRect(lcx - trackHalfW, 0f, lcx + trackHalfW, h, trackWearPaint)
+        }
+
+        // Biome accent edge glow + crisp white edge strips
+        roadTintPaint.color = (biome.accent and 0x00FFFFFF) or 0x3A000000
+        canvas.drawRect(roadLeft, 0f, roadLeft + 14f, h, roadTintPaint)
+        canvas.drawRect(roadRight - 14f, 0f, roadRight, h, roadTintPaint)
         canvas.drawRect(roadLeft + 4f, 0f, roadLeft + 9f, h, edgeLinePaint)
         canvas.drawRect(roadRight - 9f, 0f, roadRight - 4f, h, edgeLinePaint)
+
+        // Scrolling forward speed chevrons on center lanes
+        val chevPeriod = 480f
+        val chevOffset = (engine.roadScrollPx % chevPeriod.toDouble()).toFloat()
+        val chevW = engine.roadWidth * 0.045f
+        var cy = -chevPeriod + chevOffset
+        while (cy < h + 80f) {
+            for (laneIdx in 1..2) {
+                val cx = engine.roadCenterX + HighwayEngine.LANE_OFFSETS[laneIdx] * engine.roadWidth
+                chevronPath.reset()
+                chevronPath.moveTo(cx - chevW, cy + 16f)
+                chevronPath.lineTo(cx, cy)
+                chevronPath.lineTo(cx + chevW, cy + 16f)
+                canvas.drawPath(chevronPath, chevronPaint)
+            }
+            cy += chevPeriod
+        }
 
         // 5. Dashed Lane Dividers
         val dashH = 56f
         val dashPeriod = 128f
-        val dashOffset = engine.roadScrollPx % dashPeriod
+        val dashOffset = (engine.roadScrollPx % dashPeriod.toDouble()).toFloat()
         val dividerRatios = floatArrayOf(-0.24f, 0f, 0.24f)
         for (ratio in dividerRatios) {
             val lx = engine.roadCenterX + ratio * engine.roadWidth - 3.5f
@@ -263,16 +303,17 @@ class HighwayRenderer(
             canvas.drawCircle(p.x, p.y, p.size, particlePaint)
         }
 
-        // 12. High-Speed Motion Lines
+        // 12. High-Speed Motion Lines (driven by roadScrollPx so velocity matches & freezes on pause)
         val nitroActive = engine.hasPowerUp(PowerUpType.NITRO)
-        if (nitroActive || engine.speedRatio > 0.65f) {
-            val lineAlpha = if (nitroActive) 110 else ((engine.speedRatio - 0.65f) * 140f).toInt().coerceIn(0, 80)
+        if (nitroActive || engine.speedRatio > 0.48f) {
+            val lineAlpha = if (nitroActive) 115 else ((engine.speedRatio - 0.48f) * 190f).toInt().coerceIn(0, 88)
             speedLinePaint.color = (lineAlpha shl 24) or (if (nitroActive) 0x38BDF8 else 0xE0F2FE)
             val count = if (nitroActive) 14 else 7
-            val speedFactor = if (nitroActive) 2.7f else 1.7f
+            val streakMult = if (nitroActive) 2.1 else 1.45
+            val span = (h + 220f).toDouble()
             for (i in 0 until count) {
                 val lx = (w * ((i * 79 + 11) % 100) / 100f)
-                val ly = ((engine.elapsedMs * speedFactor + i * 195f) % (h + 220f)) - 150f
+                val ly = (((engine.roadScrollPx * streakMult + i * 195.0) % span).toFloat()) - 150f
                 canvas.drawLine(lx, ly, lx, ly + (if (nitroActive) 130f else 85f), speedLinePaint)
             }
         }

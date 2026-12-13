@@ -1,5 +1,8 @@
 package com.apexhighway.game.boom.ui.screens
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -60,6 +63,10 @@ import com.apexhighway.game.boom.model.GameCatalog
 import com.apexhighway.game.boom.model.PaintFinish
 import com.apexhighway.game.boom.model.PlayerCarSpec
 import com.apexhighway.game.boom.ui.components.AssetImage
+import com.apexhighway.game.boom.ui.components.CoinPill
+import com.apexhighway.game.boom.ui.components.RacingStripeBar
+import com.apexhighway.game.boom.ui.components.chamferShape
+import com.apexhighway.game.boom.ui.theme.ApexColors
 
 @Composable
 fun GarageScreen(
@@ -88,6 +95,22 @@ fun GarageScreen(
         }
     }
 
+    val animSpd by animateFloatAsState(
+        targetValue = inspectedCar.speedRating / 10f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "spd"
+    )
+    val animHnd by animateFloatAsState(
+        targetValue = inspectedCar.handlingRating / 10f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "hnd"
+    )
+    val animN2o by animateFloatAsState(
+        targetValue = inspectedCar.nitroRating / 10f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "n2o"
+    )
+
     val stageUnlocked = progress.unlockedCarIds.contains(inspectedCar.id)
     val stageEquipped = progress.selectedCarId == inspectedCar.id
     val stageCanAfford = progress.totalCoins >= inspectedCar.price
@@ -95,7 +118,15 @@ fun GarageScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xF507090F))
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color(0xF805070B),
+                        Color(0xF4080D16),
+                        Color(0xFA05070B)
+                    )
+                )
+            )
             .systemBarsPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -126,38 +157,29 @@ fun GarageScreen(
                             tint = Color(0xFFF8FAFC)
                         )
                     }
-                    Text(
-                        text = "PIT GARAGE",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = Color(0xFFF8FAFC)
-                    )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color(0xFF0E1420),
-                    border = BorderStroke(1.dp, Color(0x55FACC15))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AssetImage("star-coin.gif", "Coins", Modifier.size(20.dp))
-                        Spacer(Modifier.width(6.dp))
+                    Column {
                         Text(
-                            text = "${progress.totalCoins}",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color(0xFFFACC15)
+                            text = "PIT GARAGE",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = Color(0xFFF8FAFC)
+                        )
+                        Text(
+                            text = "${progress.unlockedCarIds.size}/${GameCatalog.playerCars.size} CHASSIS UNLOCKED",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ApexColors.Cyan
                         )
                     }
                 }
+
+                CoinPill(amountText = "${progress.totalCoins}")
             }
 
-            // Featured Showroom Stage Card
+            // Showroom Turntable Stage
+            val stageShape = chamferShape(18.dp)
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = Color(0xFF0E1420),
-                border = BorderStroke(1.dp, activePaint.swatch.copy(alpha = 0.55f))
+                shape = stageShape,
+                color = ApexColors.CarbonPanel,
+                border = BorderStroke(1.2.dp, activePaint.swatch.copy(alpha = 0.65f))
             ) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     Image(
@@ -166,118 +188,121 @@ fun GarageScreen(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .matchParentSize()
-                            .clip(RoundedCornerShape(22.dp)),
-                        alpha = 0.42f
+                            .clip(stageShape),
+                        alpha = 0.50f
                     )
                     Box(
                         modifier = Modifier
                             .matchParentSize()
                             .background(
                                 Brush.horizontalGradient(
-                                    listOf(Color(0xBB07090F), Color(0xDD07090F))
+                                    listOf(Color(0xAA05070B), Color(0xE605070B))
                                 )
                             )
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Stage Car Spotlight
-                        Box(
+                    Column {
+                        Row(
                             modifier = Modifier
-                                .size(width = 88.dp, height = 136.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(
-                                    Brush.radialGradient(
-                                        listOf(
-                                            activePaint.swatch.copy(alpha = 0.28f),
-                                            Color(0xAA07090F)
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Stage Car Spotlight Pad
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 92.dp, height = 142.dp)
+                                    .clip(chamferShape(12.dp))
+                                    .background(
+                                        Brush.radialGradient(
+                                            listOf(
+                                                activePaint.swatch.copy(alpha = 0.34f),
+                                                Color(0xCC05070B)
+                                            )
                                         )
                                     )
+                                    .border(1.dp, activePaint.swatch.copy(alpha = 0.45f), chamferShape(12.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AssetImage(
+                                    assetPath = inspectedCar.assetPath,
+                                    contentDescription = inspectedCar.name,
+                                    modifier = Modifier.size(width = 70.dp, height = 124.dp),
+                                    colorFilter = paintFilter
                                 )
-                                .border(1.dp, activePaint.swatch.copy(alpha = 0.35f), RoundedCornerShape(16.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AssetImage(
-                                assetPath = inspectedCar.assetPath,
-                                contentDescription = inspectedCar.name,
-                                modifier = Modifier.size(width = 68.dp, height = 120.dp),
-                                colorFilter = paintFilter
-                            )
-                        }
+                            }
 
-                        Spacer(Modifier.width(14.dp))
+                            Spacer(Modifier.width(14.dp))
 
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = activePaint.swatch.copy(alpha = 0.22f)
-                                ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Surface(
+                                        shape = RoundedCornerShape(5.dp),
+                                        color = activePaint.swatch.copy(alpha = 0.22f)
+                                    ) {
+                                        Text(
+                                            text = inspectedCar.carClass,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = activePaint.swatch,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
                                     Text(
-                                        text = inspectedCar.carClass,
+                                        text = activePaint.name.uppercase(),
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = activePaint.swatch,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                        color = ApexColors.MutedText
                                     )
                                 }
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = activePaint.name.uppercase(),
+                                    text = inspectedCar.name,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = Color(0xFFF8FAFC),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = inspectedCar.tagline,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFF94A3B8)
+                                    color = Color(0xFFCBD5E1),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = inspectedCar.name,
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = Color(0xFFF8FAFC),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = inspectedCar.tagline,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFFCBD5E1),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            MiniStatBar("SPD", inspectedCar.speedRating / 10f, MaterialTheme.colorScheme.secondary)
-                            MiniStatBar("HND", inspectedCar.handlingRating / 10f, MaterialTheme.colorScheme.tertiary)
-                            MiniStatBar("N2O", inspectedCar.nitroRating / 10f, MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.height(10.dp))
-                            Button(
-                                onClick = { onSelectOrBuyCar(inspectedCar) },
-                                enabled = (stageUnlocked && !stageEquipped) || (!stageUnlocked && stageCanAfford),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = when {
-                                        stageEquipped -> MaterialTheme.colorScheme.tertiary
-                                        stageUnlocked -> MaterialTheme.colorScheme.secondary
-                                        else -> MaterialTheme.colorScheme.primary
-                                    },
-                                    contentColor = Color(0xFF07090F)
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                                    .testTag("stage_car_action")
-                            ) {
-                                Text(
-                                    text = when {
-                                        stageEquipped -> "EQUIPPED ON TRACK"
-                                        stageUnlocked -> "EQUIP VEHICLE"
-                                        stageCanAfford -> "UNLOCK FOR ${inspectedCar.price} C"
-                                        else -> "NEED ${inspectedCar.price} COINS"
-                                    },
-                                    style = MaterialTheme.typography.labelLarge
-                                )
+                                Spacer(Modifier.height(8.dp))
+                                MiniStatBar("SPD", animSpd, ApexColors.Cyan, inspectedCar.speedRating)
+                                MiniStatBar("HND", animHnd, ApexColors.Emerald, inspectedCar.handlingRating)
+                                MiniStatBar("N2O", animN2o, ApexColors.Amber, inspectedCar.nitroRating)
+                                Spacer(Modifier.height(10.dp))
+                                Button(
+                                    onClick = { onSelectOrBuyCar(inspectedCar) },
+                                    enabled = (stageUnlocked && !stageEquipped) || (!stageUnlocked && stageCanAfford),
+                                    shape = chamferShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = when {
+                                            stageEquipped -> ApexColors.Emerald
+                                            stageUnlocked -> ApexColors.Cyan
+                                            else -> ApexColors.Amber
+                                        },
+                                        contentColor = Color(0xFF05070B)
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("stage_car_action")
+                                ) {
+                                    Text(
+                                        text = when {
+                                            stageEquipped -> "EQUIPPED ON TRACK"
+                                            stageUnlocked -> "EQUIP VEHICLE"
+                                            stageCanAfford -> "UNLOCK FOR ${inspectedCar.price} C"
+                                            else -> "NEED ${inspectedCar.price} COINS"
+                                        },
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
                             }
                         }
+                        RacingStripeBar(leftColor = activePaint.swatch, rightColor = ApexColors.Cyan)
                     }
                 }
             }
@@ -285,11 +310,22 @@ fun GarageScreen(
             Spacer(Modifier.height(12.dp))
 
             // Paint Finish Picker
-            Text(
-                text = "PAINT FINISH (${activePaint.name.uppercase()})",
-                style = MaterialTheme.typography.labelLarge,
-                color = Color(0xFF94A3B8)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "LIVERY PAINT FINISH",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = ApexColors.MutedText
+                )
+                Text(
+                    text = activePaint.name.uppercase(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = activePaint.swatch
+                )
+            }
             Spacer(Modifier.height(6.dp))
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -308,7 +344,11 @@ fun GarageScreen(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(CircleShape)
-                                .background(paint.swatch)
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(paint.swatch, paint.swatch.copy(alpha = 0.65f))
+                                    )
+                                )
                                 .border(
                                     width = if (selected) 3.dp else 1.5.dp,
                                     color = if (selected) Color.White else Color(0x44FFFFFF),
@@ -317,16 +357,16 @@ fun GarageScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             if (selected) {
-                                Icon(Icons.Filled.Check, contentDescription = "Selected", tint = Color(0xFF07090F))
+                                Icon(Icons.Filled.Check, contentDescription = "Selected", tint = Color(0xFF05070B))
                             } else if (!unlocked) {
-                                Icon(Icons.Filled.Lock, contentDescription = "Locked", tint = Color(0xFF07090F), modifier = Modifier.size(18.dp))
+                                Icon(Icons.Filled.Lock, contentDescription = "Locked", tint = Color(0xFF05070B), modifier = Modifier.size(18.dp))
                             }
                         }
                         if (!unlocked) {
                             Text(
                                 text = "${paint.price} C",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFFFACC15)
+                                color = ApexColors.Gold
                             )
                         }
                     }
@@ -346,20 +386,21 @@ fun GarageScreen(
                     val selected = progress.selectedCarId == car.id
                     val inspecting = inspectedCar.id == car.id
                     val canAfford = progress.totalCoins >= car.price
+                    val cardShape = chamferShape(14.dp)
 
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(cardShape)
                             .clickable { inspectedCarId = car.id },
-                        shape = RoundedCornerShape(18.dp),
-                        color = if (inspecting) Color(0xFF161F30) else Color(0xFF0E1420),
+                        shape = cardShape,
+                        color = if (inspecting) ApexColors.CarbonElevated else ApexColors.CarbonPanel,
                         border = BorderStroke(
-                            width = if (inspecting) 2.dp else 1.dp,
+                            width = if (inspecting) 1.8.dp else 1.dp,
                             color = when {
-                                selected -> MaterialTheme.colorScheme.tertiary
-                                inspecting -> MaterialTheme.colorScheme.primary
-                                else -> Color(0x24FFFFFF)
+                                selected -> ApexColors.Emerald
+                                inspecting -> ApexColors.Amber
+                                else -> ApexColors.Hairline
                             }
                         )
                     ) {
@@ -372,8 +413,9 @@ fun GarageScreen(
                             Box(
                                 modifier = Modifier
                                     .size(width = 58.dp, height = 84.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFF07090F)),
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFF05070B))
+                                    .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 AssetImage(
@@ -395,7 +437,7 @@ fun GarageScreen(
                                 Text(
                                     text = "${car.carClass} • SPD ${car.speedRating} • HND ${car.handlingRating} • N2O ${car.nitroRating}",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFF94A3B8)
+                                    color = ApexColors.MutedText
                                 )
                             }
 
@@ -407,14 +449,14 @@ fun GarageScreen(
                                     onSelectOrBuyCar(car)
                                 },
                                 enabled = unlocked || canAfford,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = chamferShape(9.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = when {
-                                        selected -> MaterialTheme.colorScheme.tertiary
-                                        unlocked -> MaterialTheme.colorScheme.secondary
-                                        else -> MaterialTheme.colorScheme.primary
+                                        selected -> ApexColors.Emerald
+                                        unlocked -> ApexColors.Cyan
+                                        else -> ApexColors.Amber
                                     },
-                                    contentColor = Color(0xFF07090F)
+                                    contentColor = Color(0xFF05070B)
                                 ),
                                 modifier = Modifier
                                     .height(48.dp)
@@ -438,25 +480,31 @@ fun GarageScreen(
 }
 
 @Composable
-private fun MiniStatBar(label: String, value: Float, color: Color) {
+private fun MiniStatBar(label: String, value: Float, color: Color, numeric: Int) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(vertical = 2.dp)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF94A3B8),
-            modifier = Modifier.width(34.dp)
+            style = MaterialTheme.typography.labelLarge,
+            color = ApexColors.MutedText,
+            modifier = Modifier.width(36.dp)
         )
         LinearProgressIndicator(
-            progress = { value },
+            progress = { value.coerceIn(0f, 1f) },
             modifier = Modifier
                 .weight(1f)
                 .height(6.dp)
                 .clip(RoundedCornerShape(999.dp)),
             color = color,
-            trackColor = Color(0x26FFFFFF)
+            trackColor = Color(0x28FFFFFF)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = "$numeric",
+            style = MaterialTheme.typography.labelLarge,
+            color = color
         )
     }
 }

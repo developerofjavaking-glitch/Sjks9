@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -44,16 +44,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.apexhighway.game.boom.R
 import com.apexhighway.game.boom.model.ControlMode
 import com.apexhighway.game.boom.model.HudSnapshot
 import com.apexhighway.game.boom.model.RaceSummary
+import com.apexhighway.game.boom.ui.components.ApexPanel
 import com.apexhighway.game.boom.ui.components.AssetImage
+import com.apexhighway.game.boom.ui.components.CoinPill
+import com.apexhighway.game.boom.ui.components.RacingStripeBar
+import com.apexhighway.game.boom.ui.components.SegmentedSpeedGauge
+import com.apexhighway.game.boom.ui.components.chamferShape
+import com.apexhighway.game.boom.ui.theme.ApexColors
 import kotlin.math.max
 
 @Composable
@@ -67,9 +77,9 @@ fun GameHudOverlay(
     onPause: () -> Unit
 ) {
     val speedAccent = when {
-        hud.speedKmh >= 310 -> Color(0xFFFB3758)
-        hud.speedKmh >= 220 -> Color(0xFFFF9F1C)
-        else -> Color(0xFF22D3EE)
+        hud.speedKmh >= 310 -> ApexColors.NitroCoral
+        hud.speedKmh >= 220 -> ApexColors.Amber
+        else -> ApexColors.Cyan
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -117,7 +127,7 @@ fun GameHudOverlay(
                 }
         )
 
-        // Top Telemetry HUD
+        // Top Racing Cockpit Telemetry HUD
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -129,17 +139,17 @@ fun GameHudOverlay(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Score + Speedometer Pill
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xC807090F),
-                    border = BorderStroke(1.dp, speedAccent.copy(alpha = 0.4f))
+                // Score + Shift-Light Speedometer Cluster
+                ApexPanel(
+                    accent = speedAccent.copy(alpha = 0.50f),
+                    containerColor = ApexColors.CarbonGlass,
+                    cutDp = 12.dp
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = "${hud.score}",
-                                style = MaterialTheme.typography.headlineMedium,
+                                style = MaterialTheme.typography.displaySmall,
                                 color = Color(0xFFF8FAFC)
                             )
                             Spacer(Modifier.width(10.dp))
@@ -147,24 +157,20 @@ fun GameHudOverlay(
                                 text = "${hud.speedKmh} KM/H",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = speedAccent,
-                                modifier = Modifier.padding(bottom = 3.dp)
+                                modifier = Modifier.padding(bottom = 4.dp)
                             )
                         }
                         Spacer(Modifier.height(4.dp))
-                        LinearProgressIndicator(
-                            progress = { hud.speedRatio },
-                            modifier = Modifier
-                                .width(138.dp)
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(999.dp)),
-                            color = speedAccent,
-                            trackColor = Color(0x28FFFFFF)
+                        SegmentedSpeedGauge(
+                            progress = hud.speedRatio,
+                            modifier = Modifier.width(156.dp),
+                            segments = 14
                         )
-                        Spacer(Modifier.height(3.dp))
+                        Spacer(Modifier.height(4.dp))
                         Text(
                             text = "${hud.distanceM} m • ${hud.nearMisses} Close",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFF94A3B8)
+                            color = ApexColors.MutedText
                         )
                     }
                 }
@@ -174,33 +180,15 @@ fun GameHudOverlay(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = Color(0xC807090F),
-                        border = BorderStroke(1.dp, Color(0x55FACC15))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            AssetImage(
-                                assetPath = "star-coin.gif",
-                                contentDescription = "Race Coins",
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "+${hud.raceCoins}",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = Color(0xFFFACC15)
-                            )
-                        }
-                    }
+                    CoinPill(
+                        amountText = "+${hud.raceCoins}",
+                        borderColor = Color(0x66FACC15)
+                    )
 
                     Surface(
-                        shape = CircleShape,
-                        color = Color(0xCC07090F),
-                        border = BorderStroke(1.dp, Color(0x33FFFFFF))
+                        shape = chamferShape(10.dp),
+                        color = ApexColors.CarbonGlass,
+                        border = BorderStroke(1.dp, Color(0x44FFFFFF))
                     ) {
                         IconButton(
                             onClick = onPause,
@@ -220,25 +208,27 @@ fun GameHudOverlay(
 
             Spacer(Modifier.height(8.dp))
 
-            // Level & Biome Progress Strip
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color(0xAA07090F)
+            // Level & Biome Progress Ribbon
+            ApexPanel(
+                accent = Color(0x2222D3EE),
+                containerColor = ApexColors.CarbonGlass,
+                cutDp = 8.dp
             ) {
                 Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "LEVEL ${hud.level}",
+                            text = "STAGE ${hud.level}",
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.secondary
+                            color = ApexColors.Cyan
                         )
                         Text(
-                            text = if (hud.isRaining) "${hud.biomeName} • STORM" else hud.biomeName,
+                            text = if (hud.isRaining) "${hud.biomeName.uppercase()} • STORM" else hud.biomeName.uppercase(),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFCBD5E1),
+                            color = if (hud.isRaining) ApexColors.Cyan else Color(0xFFCBD5E1),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -248,10 +238,10 @@ fun GameHudOverlay(
                         progress = { hud.levelProgress },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(5.dp)
+                            .height(4.dp)
                             .clip(RoundedCornerShape(999.dp)),
-                        color = MaterialTheme.colorScheme.secondary,
-                        trackColor = Color(0x33FFFFFF)
+                        color = ApexColors.Cyan,
+                        trackColor = Color(0x28FFFFFF)
                     )
                 }
             }
@@ -265,25 +255,25 @@ fun GameHudOverlay(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (hud.comboCount > 1) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0xDD082F49),
-                            border = BorderStroke(1.dp, Color(0xFF22D3EE))
+                        ApexPanel(
+                            accent = ApexColors.Cyan,
+                            containerColor = Color(0xDD082F49),
+                            cutDp = 8.dp
                         ) {
                             Text(
                                 text = "COMBO x${hud.comboCount}",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = Color(0xFF22D3EE),
+                                color = ApexColors.Cyan,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
                     }
 
                     hud.activePowerUps.forEach { (type, fraction) ->
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0xCC07090F),
-                            border = BorderStroke(1.dp, type.accentColor.copy(alpha = 0.75f))
+                        ApexPanel(
+                            accent = type.accentColor.copy(alpha = 0.85f),
+                            containerColor = ApexColors.CarbonGlass,
+                            cutDp = 8.dp
                         ) {
                             Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -324,15 +314,15 @@ fun GameHudOverlay(
                 hud.statusBanner?.let { banner ->
                     Spacer(Modifier.height(10.dp))
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = Color(0xE60E1420),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                        ApexPanel(
+                            accent = ApexColors.Amber,
+                            containerColor = Color(0xEA0B101A),
+                            cutDp = 10.dp
                         ) {
                             Text(
                                 text = banner,
                                 style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = ApexColors.Amber,
                                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 7.dp)
                             )
                         }
@@ -356,10 +346,10 @@ fun GameHudOverlay(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = Color(0xAA07090F),
-                        border = BorderStroke(1.dp, Color(0x44FFFFFF))
+                    ApexPanel(
+                        accent = Color(0x44FFFFFF),
+                        containerColor = ApexColors.CarbonGlass,
+                        cutDp = 10.dp
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -369,10 +359,10 @@ fun GameHudOverlay(
                             Text("HOLD LEFT", style = MaterialTheme.typography.labelLarge, color = Color(0xFFF8FAFC))
                         }
                     }
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = Color(0xAA07090F),
-                        border = BorderStroke(1.dp, Color(0x44FFFFFF))
+                    ApexPanel(
+                        accent = Color(0x44FFFFFF),
+                        containerColor = ApexColors.CarbonGlass,
+                        cutDp = 10.dp
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -384,16 +374,16 @@ fun GameHudOverlay(
                     }
                 }
             } else {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color(0xAA07090F),
-                    border = BorderStroke(1.dp, Color(0x44FFFFFF))
+                ApexPanel(
+                    accent = Color(0x44FFFFFF),
+                    containerColor = ApexColors.CarbonGlass,
+                    cutDp = 10.dp
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Filled.Swipe, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                        Icon(Icons.Filled.Swipe, contentDescription = null, tint = ApexColors.Cyan)
                         Spacer(Modifier.width(8.dp))
                         Text("GLIDE FINGER TO STEER", style = MaterialTheme.typography.labelLarge, color = Color(0xFFF8FAFC))
                     }
@@ -413,91 +403,95 @@ fun PauseOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xB804060A))
+            .background(Color(0xC2030508))
             .systemBarsPadding()
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
+        val cardShape = chamferShape(18.dp)
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 420.dp),
-            shape = RoundedCornerShape(26.dp),
-            color = Color(0xF20E1420),
-            border = BorderStroke(1.dp, Color(0x33FFFFFF))
+            shape = cardShape,
+            color = ApexColors.CarbonElevated,
+            border = BorderStroke(1.dp, ApexColors.Amber.copy(alpha = 0.45f))
         ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "PIT STOP",
-                    style = MaterialTheme.typography.displayLarge,
-                    color = Color(0xFFF8FAFC)
-                )
-                Text(
-                    text = "LEVEL ${hud.level} • ${hud.biomeName.uppercase()}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.secondary
-                )
-                Spacer(Modifier.height(14.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column {
+                RacingStripeBar()
+                Column(
+                    modifier = Modifier.padding(22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    SummaryMetric("SCORE", "${hud.score}", Color(0xFFF8FAFC), Modifier.weight(1f))
-                    SummaryMetric("DIST", "${hud.distanceM} m", MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
-                    SummaryMetric("COINS", "+${hud.raceCoins}", Color(0xFFFACC15), Modifier.weight(1f))
-                }
-
-                Spacer(Modifier.height(18.dp))
-
-                Button(
-                    onClick = onResume,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
-                        .testTag("resume_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = Color(0xFF07090F)
+                    Text(
+                        text = "PIT LANE HOLD",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = Color(0xFFF8FAFC)
                     )
-                ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("RESUME RACE", style = MaterialTheme.typography.titleLarge)
-                }
+                    Text(
+                        text = "STAGE ${hud.level} • ${hud.biomeName.uppercase()}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = ApexColors.Cyan
+                    )
+                    Spacer(Modifier.height(14.dp))
 
-                Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SummaryMetric("SCORE", "${hud.score}", Color(0xFFF8FAFC), Modifier.weight(1f))
+                        SummaryMetric("DIST", "${hud.distanceM} m", ApexColors.Emerald, Modifier.weight(1f))
+                        SummaryMetric("COINS", "+${hud.raceCoins}", ApexColors.Gold, Modifier.weight(1f))
+                    }
 
-                OutlinedButton(
-                    onClick = onRestart,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .testTag("pause_restart_button"),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(Icons.Filled.Refresh, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("RESTART", style = MaterialTheme.typography.titleLarge)
-                }
+                    Spacer(Modifier.height(18.dp))
 
-                Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = onResume,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp)
+                            .testTag("resume_button"),
+                        shape = chamferShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ApexColors.Amber,
+                            contentColor = Color(0xFF05070B)
+                        )
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("RESUME RACE", style = MaterialTheme.typography.titleLarge)
+                    }
 
-                OutlinedButton(
-                    onClick = onHome,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .testTag("pause_home_button"),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(Icons.Filled.Home, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("MAIN MENU", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(10.dp))
+
+                    OutlinedButton(
+                        onClick = onRestart,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .testTag("pause_restart_button"),
+                        shape = chamferShape(12.dp)
+                    ) {
+                        Icon(Icons.Filled.Refresh, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("RESTART", style = MaterialTheme.typography.titleLarge)
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    OutlinedButton(
+                        onClick = onHome,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .testTag("pause_home_button"),
+                        shape = chamferShape(12.dp)
+                    ) {
+                        Icon(Icons.Filled.Home, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("MAIN MENU", style = MaterialTheme.typography.titleLarge)
+                    }
                 }
             }
         }
@@ -511,131 +505,173 @@ fun GameOverOverlay(
     onPlayAgain: () -> Unit,
     onHome: () -> Unit
 ) {
+    val accent = if (summary.isNewBest) ApexColors.Gold else ApexColors.NitroCoral
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xC804060A))
+            .background(Color(0xCC030508))
             .systemBarsPadding()
             .padding(20.dp),
         contentAlignment = Alignment.Center
     ) {
+        val cardShape = chamferShape(20.dp)
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 460.dp),
-            shape = RoundedCornerShape(26.dp),
-            color = Color(0xF50E1420),
-            border = BorderStroke(1.dp, if (summary.isNewBest) Color(0xFFFACC15) else Color(0x33FFFFFF))
+            shape = cardShape,
+            color = ApexColors.CarbonElevated,
+            border = BorderStroke(1.2.dp, accent.copy(alpha = 0.65f))
         ) {
-            Column(
-                modifier = Modifier.padding(22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                if (summary.isNewBest) {
-                    AssetImage(
-                        assetPath = "awards/new-best.gif",
-                        contentDescription = "New Best Score",
-                        modifier = Modifier.size(72.dp)
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "NEW HIGH SCORE!",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = Color(0xFFFACC15)
-                    )
-                } else {
-                    Text(
-                        text = "WIPEOUT!",
-                        style = MaterialTheme.typography.displayLarge,
-                        color = Color(0xFFFB3758)
-                    )
-                }
-
-                Spacer(Modifier.height(14.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Column {
+                // Header Visual Banner
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(112.dp)
                 ) {
-                    SummaryMetric("SCORE", "${summary.score}", Color(0xFFF8FAFC), Modifier.weight(1f))
-                    SummaryMetric("BEST", "$bestScore", MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    SummaryMetric("DISTANCE", "${summary.distanceM} m", MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
-                    SummaryMetric("COINS", "+${summary.coinsEarned}", Color(0xFFFACC15), Modifier.weight(1f))
-                    SummaryMetric("CLOSE", "${summary.nearMisses}", Color(0xFF22D3EE), Modifier.weight(1f))
-                    SummaryMetric("XP", "+${summary.xpEarned}", Color(0xFFA855F7), Modifier.weight(1f))
-                }
-
-                if (summary.newlyUnlockedAwards.isNotEmpty()) {
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = "AWARDS UNLOCKED",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color(0xFFFACC15)
+                    Image(
+                        painter = painterResource(
+                            id = if (summary.isNewBest) R.drawable.img_trophy_banner else R.drawable.img_wipeout_banner
+                        ),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.matchParentSize(),
+                        alpha = 0.72f
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color(0x5505070B), Color(0xEA0B101A))
+                                )
+                            )
+                    )
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        summary.newlyUnlockedAwards.take(4).forEach { award ->
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (summary.isNewBest) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 AssetImage(
-                                    assetPath = award.gifAsset,
-                                    contentDescription = award.name,
+                                    assetPath = "awards/new-best.gif",
+                                    contentDescription = "New Best Score",
                                     modifier = Modifier.size(48.dp)
                                 )
+                                Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = award.name,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFFE2E8F0)
+                                    text = "NEW HIGH SCORE!",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = ApexColors.Gold
                                 )
                             }
+                        } else {
+                            Text(
+                                text = "WIPEOUT!",
+                                style = MaterialTheme.typography.displayLarge,
+                                color = ApexColors.NitroCoral
+                            )
                         }
+                        Text(
+                            text = "STAGE ${summary.maxLevel} TELEMETRY",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color(0xFFE2E8F0)
+                        )
                     }
                 }
 
-                Spacer(Modifier.height(20.dp))
+                RacingStripeBar(leftColor = accent, rightColor = ApexColors.Amber)
 
-                Button(
-                    onClick = onPlayAgain,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .testTag("play_again_button"),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = Color(0xFF07090F)
-                    )
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(Icons.Filled.Refresh, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "RACE AGAIN",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SummaryMetric("SCORE", "${summary.score}", Color(0xFFF8FAFC), Modifier.weight(1f))
+                        SummaryMetric("BEST", "$bestScore", ApexColors.Cyan, Modifier.weight(1f))
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SummaryMetric("DIST", "${summary.distanceM} m", ApexColors.Emerald, Modifier.weight(1f))
+                        SummaryMetric("COINS", "+${summary.coinsEarned}", ApexColors.Gold, Modifier.weight(1f))
+                        SummaryMetric("CLOSE", "${summary.nearMisses}", ApexColors.Cyan, Modifier.weight(1f))
+                        SummaryMetric("XP", "+${summary.xpEarned}", Color(0xFFA855F7), Modifier.weight(1f))
+                    }
 
-                Spacer(Modifier.height(10.dp))
+                    if (summary.newlyUnlockedAwards.isNotEmpty()) {
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            text = "TROPHIES UNLOCKED",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = ApexColors.Gold
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            summary.newlyUnlockedAwards.take(4).forEach { award ->
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    AssetImage(
+                                        assetPath = award.gifAsset,
+                                        contentDescription = award.name,
+                                        modifier = Modifier.size(46.dp)
+                                    )
+                                    Text(
+                                        text = award.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = Color(0xFFE2E8F0)
+                                    )
+                                }
+                            }
+                        }
+                    }
 
-                OutlinedButton(
-                    onClick = onHome,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("gameover_home_button"),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(Icons.Filled.Home, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("MAIN MENU", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(18.dp))
+
+                    Button(
+                        onClick = onPlayAgain,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .testTag("play_again_button"),
+                        shape = chamferShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ApexColors.Amber,
+                            contentColor = Color(0xFF05070B)
+                        )
+                    ) {
+                        Icon(Icons.Filled.Refresh, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "RACE AGAIN",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    OutlinedButton(
+                        onClick = onHome,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("gameover_home_button"),
+                        shape = chamferShape(12.dp)
+                    ) {
+                        Icon(Icons.Filled.Home, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("MAIN MENU", style = MaterialTheme.typography.titleLarge)
+                    }
                 }
             }
         }
@@ -651,15 +687,16 @@ private fun SummaryMetric(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF161F30)
+        shape = chamferShape(9.dp),
+        color = Color(0xFF0B101A),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.25f))
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 9.dp, horizontal = 6.dp),
+            modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(text = label, style = MaterialTheme.typography.bodyMedium, color = Color(0xFF94A3B8))
-            Text(text = value, style = MaterialTheme.typography.titleLarge, color = accent)
+            Text(text = label, style = MaterialTheme.typography.bodyMedium, color = ApexColors.MutedText)
+            Text(text = value, style = MaterialTheme.typography.headlineSmall, color = accent)
         }
     }
 }

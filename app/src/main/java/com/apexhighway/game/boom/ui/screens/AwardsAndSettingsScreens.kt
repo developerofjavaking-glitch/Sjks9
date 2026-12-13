@@ -1,6 +1,7 @@
 package com.apexhighway.game.boom.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -46,13 +49,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.apexhighway.game.boom.R
 import com.apexhighway.game.boom.data.PlayerProgress
 import com.apexhighway.game.boom.model.ControlMode
 import com.apexhighway.game.boom.model.GameCatalog
 import com.apexhighway.game.boom.ui.components.AssetImage
+import com.apexhighway.game.boom.ui.components.RacingStripeBar
+import com.apexhighway.game.boom.ui.components.chamferShape
+import com.apexhighway.game.boom.ui.theme.ApexColors
 
 @Composable
 fun AwardsScreen(
@@ -64,7 +74,11 @@ fun AwardsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xF507090F))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xF805070B), Color(0xF4080D16), Color(0xFA05070B))
+                )
+            )
             .systemBarsPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -101,38 +115,75 @@ fun AwardsScreen(
                     )
                 }
 
-                Text(
-                    text = "${progress.unlockedAwardIds.size} / ${GameCatalog.awards.size}",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color(0xFFFACC15)
-                )
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = ApexColors.CarbonPanel,
+                    border = BorderStroke(1.dp, Color(0x55FACC15))
+                ) {
+                    Text(
+                        text = "${progress.unlockedAwardIds.size} / ${GameCatalog.awards.size}",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = ApexColors.Gold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                    )
+                }
             }
 
-            // Driver License Career Card
+            // Driver License Career Podium Banner
+            val bannerShape = chamferShape(18.dp)
             Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF0E1420),
-                border = BorderStroke(1.dp, Color(0x3322D3EE))
+                shape = bannerShape,
+                color = ApexColors.CarbonPanel,
+                border = BorderStroke(1.dp, ApexColors.Gold.copy(alpha = 0.45f))
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceAround
-                    ) {
-                        CareerStat("RACES", "${progress.totalRaces}")
-                        CareerStat("DISTANCE", "${progress.totalDistanceM} m")
-                        CareerStat("RANK", "LVL ${progress.rankLevel}")
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    LinearProgressIndicator(
-                        progress = { xpIntoRank },
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_trophy_banner),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(999.dp)),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        trackColor = Color(0x28FFFFFF)
+                            .matchParentSize()
+                            .clip(bannerShape),
+                        alpha = 0.55f
                     )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color(0x9905070B), Color(0xE805070B))
+                                )
+                            )
+                    )
+                    Column {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = "SUPER LICENSE TELEMETRY",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = ApexColors.Gold
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceAround
+                            ) {
+                                CareerStat("RACES", "${progress.totalRaces}")
+                                CareerStat("DISTANCE", "${progress.totalDistanceM} m")
+                                CareerStat("RANK", "LVL ${progress.rankLevel}")
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            LinearProgressIndicator(
+                                progress = { xpIntoRank },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(999.dp)),
+                                color = ApexColors.Emerald,
+                                trackColor = Color(0x33FFFFFF)
+                            )
+                        }
+                        RacingStripeBar(leftColor = ApexColors.Gold, rightColor = ApexColors.Emerald)
+                    }
                 }
             }
 
@@ -146,11 +197,11 @@ fun AwardsScreen(
                 items(GameCatalog.awards, key = { it.id }) { award ->
                     val unlocked = progress.unlockedAwardIds.contains(award.id)
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = if (unlocked) Color(0xFF161F30) else Color(0xFF0E1420),
+                        shape = chamferShape(14.dp),
+                        color = if (unlocked) ApexColors.CarbonElevated else ApexColors.CarbonPanel,
                         border = BorderStroke(
                             1.dp,
-                            if (unlocked) Color(0x88FACC15) else Color(0x22FFFFFF)
+                            if (unlocked) Color(0x88FACC15) else ApexColors.Hairline
                         )
                     ) {
                         Row(
@@ -170,19 +221,19 @@ fun AwardsScreen(
                                 Text(
                                     text = award.name,
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = if (unlocked) Color(0xFFFACC15) else Color(0xFFE2E8F0)
+                                    color = if (unlocked) ApexColors.Gold else Color(0xFFE2E8F0)
                                 )
                                 Text(
                                     text = award.description,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFF94A3B8)
+                                    color = ApexColors.MutedText
                                 )
                             }
                             if (unlocked) {
                                 Icon(
                                     imageVector = Icons.Filled.CheckCircle,
                                     contentDescription = "Unlocked",
-                                    tint = MaterialTheme.colorScheme.tertiary
+                                    tint = ApexColors.Emerald
                                 )
                             } else {
                                 Icon(
@@ -202,8 +253,8 @@ fun AwardsScreen(
 @Composable
 private fun CareerStat(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = label, style = MaterialTheme.typography.bodyMedium, color = Color(0xFF94A3B8))
-        Text(text = value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.secondary)
+        Text(text = label, style = MaterialTheme.typography.bodyMedium, color = ApexColors.MutedText)
+        Text(text = value, style = MaterialTheme.typography.headlineSmall, color = ApexColors.Cyan)
     }
 }
 
@@ -222,7 +273,11 @@ fun SettingsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xF507090F))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xF805070B), Color(0xF4080D16), Color(0xFA05070B))
+                )
+            )
             .systemBarsPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -250,11 +305,18 @@ fun SettingsScreen(
                         tint = Color(0xFFF8FAFC)
                     )
                 }
-                Text(
-                    text = "SETTINGS",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color(0xFFF8FAFC)
-                )
+                Column {
+                    Text(
+                        text = "PIT SETUP",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = Color(0xFFF8FAFC)
+                    )
+                    Text(
+                        text = "AUDIO, HAPTICS & STEERING CALIBRATION",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ApexColors.Cyan
+                    )
+                }
             }
 
             LazyColumn(
@@ -264,46 +326,60 @@ fun SettingsScreen(
             ) {
                 item {
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = Color(0xFF0E1420),
-                        border = BorderStroke(1.dp, Color(0x28FFFFFF))
+                        shape = chamferShape(16.dp),
+                        color = ApexColors.CarbonPanel,
+                        border = BorderStroke(1.dp, ApexColors.Hairline)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text("AUDIO & HAPTICS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
-                            Spacer(Modifier.height(8.dp))
-                            ToggleRow("Engine, Nitro & SFX Audio", progress.soundEnabled, onSetSound)
-                            ToggleRow("Menu Theme Music", progress.musicEnabled, onSetMusic)
-                            ToggleRow("Crash & Boost Vibration", progress.hapticsEnabled, onSetHaptics)
+                        Column {
+                            RacingStripeBar(leftColor = ApexColors.Cyan, rightColor = ApexColors.Emerald)
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Filled.VolumeUp, contentDescription = null, tint = ApexColors.Cyan, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("AUDIO & HAPTICS", style = MaterialTheme.typography.labelLarge, color = ApexColors.Cyan)
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                ToggleRow("Engine, Nitro & SFX Audio", progress.soundEnabled, onSetSound)
+                                ToggleRow("Menu Theme Music", progress.musicEnabled, onSetMusic)
+                                ToggleRow("Crash & Boost Vibration", progress.hapticsEnabled, onSetHaptics)
+                            }
                         }
                     }
                 }
 
                 item {
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = Color(0xFF0E1420),
-                        border = BorderStroke(1.dp, Color(0x28FFFFFF))
+                        shape = chamferShape(16.dp),
+                        color = ApexColors.CarbonPanel,
+                        border = BorderStroke(1.dp, ApexColors.Hairline)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text("STEERING CONTROLS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
-                            Spacer(Modifier.height(8.dp))
-                            ControlMode.entries.forEach { mode ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .clickable { onSetControlMode(mode) }
-                                        .padding(vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    RadioButton(
-                                        selected = progress.controlMode == mode,
-                                        onClick = { onSetControlMode(mode) }
-                                    )
+                        Column {
+                            RacingStripeBar(leftColor = ApexColors.Amber, rightColor = ApexColors.Cyan)
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Filled.TouchApp, contentDescription = null, tint = ApexColors.Amber, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Column {
-                                        Text(mode.label, style = MaterialTheme.typography.titleMedium, color = Color(0xFFF8FAFC))
-                                        Text(mode.description, style = MaterialTheme.typography.bodyMedium, color = Color(0xFF94A3B8))
+                                    Text("STEERING CONTROLS", style = MaterialTheme.typography.labelLarge, color = ApexColors.Amber)
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                ControlMode.entries.forEach { mode ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { onSetControlMode(mode) }
+                                            .padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        RadioButton(
+                                            selected = progress.controlMode == mode,
+                                            onClick = { onSetControlMode(mode) }
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Column {
+                                            Text(mode.label, style = MaterialTheme.typography.titleMedium, color = Color(0xFFF8FAFC))
+                                            Text(mode.description, style = MaterialTheme.typography.bodyMedium, color = ApexColors.MutedText)
+                                        }
                                     }
                                 }
                             }
@@ -318,9 +394,9 @@ fun SettingsScreen(
                             .fillMaxWidth()
                             .height(52.dp)
                             .testTag("reset_progress_button"),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFB3758)),
-                        border = BorderStroke(1.dp, Color(0x66FB3758))
+                        shape = chamferShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ApexColors.NitroCoral),
+                        border = BorderStroke(1.dp, ApexColors.NitroCoral.copy(alpha = 0.45f))
                     ) {
                         Icon(Icons.Filled.DeleteForever, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -343,7 +419,7 @@ fun SettingsScreen(
                         onResetProgress()
                     }
                 ) {
-                    Text("Reset", color = Color(0xFFFB3758))
+                    Text("Reset", color = ApexColors.NitroCoral)
                 }
             },
             dismissButton = {
