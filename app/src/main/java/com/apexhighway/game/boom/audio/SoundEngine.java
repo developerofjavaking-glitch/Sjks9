@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
-import android.media.PlaybackParams;
 import android.media.SoundPool;
 import android.os.Build;
 import android.os.VibrationEffect;
@@ -19,9 +18,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Low-latency native audio & haptic engine combining bundled asset audio (opening.wav,
- * carsound.mp3, collect.wav, carhit.mp3) with synthesized PCM WAV SFX for power-ups,
- * near-miss doppler swooshes, unlocks, and crisp UI clicks.
+ * Low-latency native Flappy Bird audio & haptic engine using bundled assets
+ * (flappy/sfx_wing.wav, sfx_point.wav, sfx_hit.wav, sfx_die.wav, sfx_swooshing.wav,
+ * collect.wav, and looping flappy/bgm_mario.mp3) plus crisp UI synth clicks.
  */
 public final class SoundEngine {
 
@@ -29,26 +28,24 @@ public final class SoundEngine {
 
     private final Context appContext;
     private final SoundPool soundPool;
-    private final int collectSoundId;
+    private final int wingSoundId;
+    private final int pointSoundId;
     private final int hitSoundId;
-    private final int nitroSoundId;
-    private final int powerUpSoundId;
-    private final int nearMissSoundId;
+    private final int dieSoundId;
+    private final int swooshSoundId;
+    private final int collectSoundId;
     private final int clickSoundId;
     private final int unlockSoundId;
     private final Vibrator vibrator;
     private final Set<Integer> loadedSamples = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
-    private MediaPlayer menuPlayer;
-    private MediaPlayer enginePlayer;
+    private MediaPlayer bgmPlayer;
 
     private boolean soundEnabled = true;
     private boolean musicEnabled = true;
     private boolean hapticsEnabled = true;
-    private boolean isRacing = false;
     private boolean isPaused = false;
     private boolean isForeground = true;
-    private float lastEngineRate = 1.0f;
 
     public SoundEngine(Context context) {
         this.appContext = context.getApplicationContext();
@@ -69,11 +66,12 @@ public final class SoundEngine {
             }
         });
 
+        this.wingSoundId = loadSfxAsset("flappy/sfx_wing.wav");
+        this.pointSoundId = loadSfxAsset("flappy/sfx_point.wav");
+        this.hitSoundId = loadSfxAsset("flappy/sfx_hit.wav");
+        this.dieSoundId = loadSfxAsset("flappy/sfx_die.wav");
+        this.swooshSoundId = loadSfxAsset("flappy/sfx_swooshing.wav");
         this.collectSoundId = loadSfxAsset("collect.wav");
-        this.hitSoundId = loadSfxAsset("carhit.mp3");
-        this.nitroSoundId = loadSynthSfx("sfx_nitro.wav", buildNitroWav());
-        this.powerUpSoundId = loadSynthSfx("sfx_powerup.wav", buildPowerUpWav());
-        this.nearMissSoundId = loadSynthSfx("sfx_nearmiss.wav", buildNearMissWav());
         this.clickSoundId = loadSynthSfx("sfx_click.wav", buildClickWav());
         this.unlockSoundId = loadSynthSfx("sfx_unlock.wav", buildUnlockWav());
         this.vibrator = resolveVibrator(appContext);
@@ -105,9 +103,9 @@ public final class SoundEngine {
         }
     }
 
-    private MediaPlayer createLoopingPlayer(String assetName, float volume) {
+    private MediaPlayer createLoopingBgmPlayer() {
         MediaPlayer mp = new MediaPlayer();
-        try (AssetFileDescriptor afd = appContext.getAssets().openFd(assetName)) {
+        try (AssetFileDescriptor afd = appContext.getAssets().openFd("flappy/bgm_mario.mp3")) {
             mp.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_GAME)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
@@ -115,7 +113,7 @@ public final class SoundEngine {
             mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
             mp.prepare();
             mp.setLooping(true);
-            mp.setVolume(volume, volume);
+            mp.setVolume(0.26f, 0.26f);
             mp.setOnErrorListener((player, what, extra) -> {
                 resetBrokenPlayer(player);
                 return true;
@@ -138,24 +136,12 @@ public final class SoundEngine {
     }
 
     private synchronized void resetBrokenPlayer(MediaPlayer player) {
-        if (player == menuPlayer) {
-            menuPlayer = null;
-        } else if (player == enginePlayer) {
-            enginePlayer = null;
-            lastEngineRate = 1.0f;
+        if (player == bgmPlayer) {
+            bgmPlayer = null;
         }
         try {
             player.release();
         } catch (Exception ignored) {
-        }
-    }
-
-    private static boolean safeIsPlaying(MediaPlayer mp) {
-        if (mp == null) return false;
-        try {
-            return mp.isPlaying();
-        } catch (IllegalStateException e) {
-            return false;
         }
     }
 
@@ -187,39 +173,19 @@ public final class SoundEngine {
     }
 
     public synchronized void enterMenu() {
-        isRacing = false;
         isPaused = false;
-        stopEnginePlayer();
         syncLoopingAudio();
     }
 
-    public synchronized void startRace() {
-        isRacing = true;
+    public synchronized void startGame() {
         isPaused = false;
-        stopMenuPlayer();
+        playSwoosh();
         syncLoopingAudio();
     }
 
-    public synchronized void setRacePaused(boolean paused) {
+    public synchronized void setGamePaused(boolean paused) {
         this.isPaused = paused;
         syncLoopingAudio();
-    }
-
-    public synchronized void updateEngineSpeed(float speedRatio, boolean nitroActive) {
-        if (!isForeground || !safeIsPlaying(enginePlayer)) return;
-        float clamped = Math.max(0f, Math.min(1.0f, speedRatio));
-        float targetRate = Math.max(0.84f, Math.min(1.56f, 0.82f + clamped * 0.56f + (nitroActive ? 0.14f : 0f)));
-        if (Math.abs(targetRate - lastEngineRate) < 0.04f) return;
-        lastEngineRate = targetRate;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            try {
-                PlaybackParams params = enginePlayer.getPlaybackParams();
-                params.setSpeed(targetRate);
-                params.setAudioFallbackMode(PlaybackParams.AUDIO_FALLBACK_MODE_DEFAULT);
-                enginePlayer.setPlaybackParams(params);
-            } catch (Throwable ignored) {
-            }
-        }
     }
 
     private void playPool(int soundId, float vol, float rate, int priority) {
@@ -230,47 +196,46 @@ public final class SoundEngine {
         }
     }
 
-    public void playCollect(boolean isPowerUp) {
-        if (isPowerUp) {
-            playPool(powerUpSoundId, 0.78f, 1.0f, 1);
-        } else {
-            playPool(collectSoundId, 0.72f, 1.04f, 1);
-        }
+    public void playWing() {
+        playPool(wingSoundId, 0.78f, 1.0f, 2);
+        if (hapticsEnabled) vibrate(12L);
     }
 
-    public void playPowerUp(boolean isNitro) {
-        if (isNitro) {
-            playPool(nitroSoundId, 0.85f, 1.0f, 2);
-            if (hapticsEnabled) vibrate(55L);
-        } else {
-            playPool(powerUpSoundId, 0.78f, 1.0f, 1);
-            if (hapticsEnabled) vibrate(30L);
-        }
+    public void playPoint() {
+        playPool(pointSoundId, 0.85f, 1.0f, 2);
     }
 
-    public void playNearMiss(int combo) {
-        float pitch = Math.min(1.38f, 0.96f + Math.max(0, combo - 1) * 0.07f);
-        playPool(nearMissSoundId, 0.65f, pitch, 1);
-        if (hapticsEnabled) vibrate(18L);
+    public void playCollect() {
+        playPool(collectSoundId, 0.72f, 1.08f, 1);
+        if (hapticsEnabled) vibrate(16L);
     }
 
-    public void playCrash(boolean shieldSaved) {
-        playPool(hitSoundId, shieldSaved ? 0.72f : 0.96f, shieldSaved ? 1.22f : 1.0f, 3);
-        if (hapticsEnabled) {
-            vibrate(shieldSaved ? 75L : 185L);
-        }
+    public void playPowerUp() {
+        playPool(unlockSoundId, 0.80f, 1.10f, 2);
+        if (hapticsEnabled) vibrate(26L);
+    }
+
+    public void playHit() {
+        playPool(hitSoundId, 0.96f, 1.0f, 3);
+        if (hapticsEnabled) vibrate(145L);
+    }
+
+    public void playDie() {
+        playPool(dieSoundId, 0.88f, 1.0f, 3);
+    }
+
+    public void playSwoosh() {
+        playPool(swooshSoundId, 0.72f, 1.0f, 1);
     }
 
     public void playUnlock() {
-        playPool(unlockSoundId, 0.82f, 1.0f, 2);
-        if (hapticsEnabled) vibrate(40L);
+        playPool(unlockSoundId, 0.84f, 1.0f, 2);
+        if (hapticsEnabled) vibrate(35L);
     }
 
     public void playLightTap() {
         playPool(clickSoundId, 0.48f, 1.0f, 0);
-        if (hapticsEnabled) {
-            vibrate(20L);
-        }
+        if (hapticsEnabled) vibrate(18L);
     }
 
     @SuppressWarnings("deprecation")
@@ -288,8 +253,7 @@ public final class SoundEngine {
 
     public synchronized void onAppPause() {
         isForeground = false;
-        safePause(menuPlayer);
-        safePause(enginePlayer);
+        safePause(bgmPlayer);
     }
 
     public synchronized void onAppResume() {
@@ -298,126 +262,32 @@ public final class SoundEngine {
     }
 
     private void syncLoopingAudio() {
-        if (!isForeground) {
-            safePause(menuPlayer);
-            safePause(enginePlayer);
+        if (!isForeground || isPaused || !musicEnabled) {
+            safePause(bgmPlayer);
             return;
         }
-        if (isRacing) {
-            stopMenuPlayer();
-            if (soundEnabled && !isPaused) {
-                if (enginePlayer == null) {
-                    enginePlayer = createLoopingPlayer("carsound.mp3", 0.36f);
-                    lastEngineRate = 1.0f;
-                }
-                safeStart(enginePlayer);
-            } else {
-                safePause(enginePlayer);
-            }
-        } else {
-            stopEnginePlayer();
-            if (musicEnabled) {
-                if (menuPlayer == null) {
-                    menuPlayer = createLoopingPlayer("opening.wav", 0.34f);
-                }
-                safeStart(menuPlayer);
-            } else {
-                safePause(menuPlayer);
-            }
+        if (bgmPlayer == null) {
+            bgmPlayer = createLoopingBgmPlayer();
         }
-    }
-
-    private void stopMenuPlayer() {
-        if (menuPlayer != null) {
-            try {
-                if (menuPlayer.isPlaying()) menuPlayer.stop();
-            } catch (Exception ignored) {
-            }
-            try {
-                menuPlayer.release();
-            } catch (Exception ignored) {
-            }
-            menuPlayer = null;
-        }
-    }
-
-    private void stopEnginePlayer() {
-        if (enginePlayer != null) {
-            try {
-                if (enginePlayer.isPlaying()) enginePlayer.stop();
-            } catch (Exception ignored) {
-            }
-            try {
-                enginePlayer.release();
-            } catch (Exception ignored) {
-            }
-            enginePlayer = null;
-            lastEngineRate = 1.0f;
-        }
+        safeStart(bgmPlayer);
     }
 
     public synchronized void release() {
-        stopMenuPlayer();
-        stopEnginePlayer();
+        if (bgmPlayer != null) {
+            try {
+                if (bgmPlayer.isPlaying()) bgmPlayer.stop();
+            } catch (Exception ignored) {
+            }
+            try {
+                bgmPlayer.release();
+            } catch (Exception ignored) {
+            }
+            bgmPlayer = null;
+        }
         try {
             soundPool.release();
         } catch (Exception ignored) {
         }
-    }
-
-    // --- Synthesized PCM SFX Generators ---
-
-    private static short[] buildNitroWav() {
-        int len = (int) (SAMPLE_RATE * 0.42f);
-        short[] out = new short[len];
-        double phase = 0;
-        long seed = 1337L;
-        for (int i = 0; i < len; i++) {
-            float t = (float) i / len;
-            float env = (t < 0.12f ? t / 0.12f : 1f - (t - 0.12f) / 0.88f);
-            float freq = 140f + 580f * t * t;
-            phase += 2.0 * Math.PI * freq / SAMPLE_RATE;
-            seed = (seed * 1664525L + 1013904223L) & 0xFFFFFFFFL;
-            float noise = ((seed / (float) 0xFFFFFFFFL) * 2f - 1f);
-            float sample = (float) (Math.sin(phase) * 0.55 + noise * 0.38) * env;
-            out[i] = (short) Math.max(-32767, Math.min(32767, sample * 26000f));
-        }
-        return out;
-    }
-
-    private static short[] buildPowerUpWav() {
-        int len = (int) (SAMPLE_RATE * 0.30f);
-        short[] out = new short[len];
-        float[] notes = {587.33f, 783.99f, 1174.66f};
-        double phase = 0;
-        for (int i = 0; i < len; i++) {
-            float t = (float) i / len;
-            int idx = Math.min(2, (int) (t * 3f));
-            float localT = (t * 3f) - idx;
-            float env = (1f - t * 0.7f) * (localT < 0.08f ? localT / 0.08f : 1f);
-            phase += 2.0 * Math.PI * notes[idx] / SAMPLE_RATE;
-            float sample = (float) (Math.sin(phase) * 0.7 + Math.sin(phase * 2.0) * 0.25) * env;
-            out[i] = (short) Math.max(-32767, Math.min(32767, sample * 24000f));
-        }
-        return out;
-    }
-
-    private static short[] buildNearMissWav() {
-        int len = (int) (SAMPLE_RATE * 0.18f);
-        short[] out = new short[len];
-        double phase = 0;
-        long seed = 4242L;
-        for (int i = 0; i < len; i++) {
-            float t = (float) i / len;
-            float bell = (float) Math.sin(Math.PI * t);
-            float freq = 520f * (1f - t * 0.55f);
-            phase += 2.0 * Math.PI * freq / SAMPLE_RATE;
-            seed = (seed * 1664525L + 1013904223L) & 0xFFFFFFFFL;
-            float noise = ((seed / (float) 0xFFFFFFFFL) * 2f - 1f);
-            float sample = (float) (Math.sin(phase) * 0.45 + noise * 0.45) * bell;
-            out[i] = (short) Math.max(-32767, Math.min(32767, sample * 22000f));
-        }
-        return out;
     }
 
     private static short[] buildClickWav() {
@@ -433,7 +303,7 @@ public final class SoundEngine {
     }
 
     private static short[] buildUnlockWav() {
-        int len = (int) (SAMPLE_RATE * 0.45f);
+        int len = (int) (SAMPLE_RATE * 0.42f);
         short[] out = new short[len];
         float[] chord = {523.25f, 659.25f, 783.99f, 1046.50f};
         for (int i = 0; i < len; i++) {
@@ -463,8 +333,8 @@ public final class SoundEngine {
         header[8] = 'W'; header[9] = 'A'; header[10] = 'V'; header[11] = 'E';
         header[12] = 'f'; header[13] = 'm'; header[14] = 't'; header[15] = ' ';
         header[16] = 16;
-        header[20] = 1; // PCM
-        header[22] = 1; // Mono
+        header[20] = 1;
+        header[22] = 1;
         header[24] = (byte) (SAMPLE_RATE & 0xff);
         header[25] = (byte) ((SAMPLE_RATE >> 8) & 0xff);
         int byteRate = SAMPLE_RATE * 2;

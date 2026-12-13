@@ -39,9 +39,9 @@ import com.apexhighway.game.boom.model.ScreenRoute
 import com.apexhighway.game.boom.ui.GameViewModel
 import com.apexhighway.game.boom.ui.components.AssetImage
 import com.apexhighway.game.boom.ui.screens.AwardsScreen
+import com.apexhighway.game.boom.ui.screens.BirdNestScreen
 import com.apexhighway.game.boom.ui.screens.GameHudOverlay
 import com.apexhighway.game.boom.ui.screens.GameOverOverlay
-import com.apexhighway.game.boom.ui.screens.GarageScreen
 import com.apexhighway.game.boom.ui.screens.HomeScreen
 import com.apexhighway.game.boom.ui.screens.PauseOverlay
 import com.apexhighway.game.boom.ui.screens.SettingsScreen
@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             ApexHighwayTheme {
-                ApexHighwayApp(viewModel = viewModel)
+                FlappyBirdApp(viewModel = viewModel)
             }
         }
         enterImmersiveMode()
@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ApexHighwayApp(viewModel: GameViewModel) {
+private fun FlappyBirdApp(viewModel: GameViewModel) {
     val assetsReady by viewModel.assetsReady.collectAsStateWithLifecycle()
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val route by viewModel.route.collectAsStateWithLifecycle()
@@ -121,9 +121,9 @@ private fun ApexHighwayApp(viewModel: GameViewModel) {
 
     BackHandler(enabled = route != ScreenRoute.HOME) {
         when (route) {
-            ScreenRoute.PLAYING -> viewModel.pauseRace()
-            ScreenRoute.PAUSED -> viewModel.resumeRace()
-            ScreenRoute.GARAGE,
+            ScreenRoute.PLAYING -> viewModel.pauseGame()
+            ScreenRoute.PAUSED -> viewModel.resumeGame()
+            ScreenRoute.NEST,
             ScreenRoute.AWARDS,
             ScreenRoute.SETTINGS,
             ScreenRoute.GAME_OVER -> viewModel.returnHome()
@@ -134,7 +134,7 @@ private fun ApexHighwayApp(viewModel: GameViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF07090F))
+            .background(Color(0xFF0B1222))
     ) {
         if (!assetsReady) {
             Column(
@@ -142,23 +142,23 @@ private fun ApexHighwayApp(viewModel: GameViewModel) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 AssetImage(
-                    assetPath = "game-logo.png",
-                    contentDescription = "Apex Highway",
-                    modifier = Modifier.size(160.dp)
+                    assetPath = "flappy/flappybird.gif",
+                    contentDescription = "Flappy Bird",
+                    modifier = Modifier.size(120.dp)
                 )
                 Spacer(Modifier.height(16.dp))
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "WARMING ENGINES & ASSETS...",
+                    text = "LOADING SKIES & PIPES...",
                     style = MaterialTheme.typography.labelLarge,
-                    color = Color(0xFF94A3B8)
+                    color = Color(0xFFBAE6FD)
                 )
             }
             return@Box
         }
 
-        // Native 60+ FPS Hardware-Accelerated Game Canvas
+        // Native 60+ FPS Hardware-Accelerated Flappy Bird Canvas
         Canvas(modifier = Modifier.fillMaxSize()) {
             @Suppress("UNUSED_VARIABLE")
             val tick = viewModel.frameTick.longValue
@@ -171,25 +171,21 @@ private fun ApexHighwayApp(viewModel: GameViewModel) {
         when (route) {
             ScreenRoute.HOME -> HomeScreen(
                 progress = progress,
-                onStartRace = viewModel::startRace,
+                onStartRun = viewModel::startRun,
                 onSelectDifficulty = viewModel::setDifficulty,
                 onNavigate = viewModel::navigateTo
             )
 
             ScreenRoute.PLAYING -> GameHudOverlay(
                 hud = hud,
-                controlMode = progress.controlMode,
-                roadWidthPx = { viewModel.engine.roadWidth },
-                onSteerDir = { viewModel.engine.steerDir = it },
-                onDragActive = { viewModel.engine.dragActive = it },
-                onDragDelta = { viewModel.engine.dragDeltaNormX += it },
-                onPause = viewModel::pauseRace
+                onFlap = viewModel::onFlap,
+                onPause = viewModel::pauseGame
             )
 
             ScreenRoute.PAUSED -> PauseOverlay(
                 hud = hud,
-                onResume = viewModel::resumeRace,
-                onRestart = viewModel::startRace,
+                onResume = viewModel::resumeGame,
+                onRestart = viewModel::startRun,
                 onHome = viewModel::returnHome
             )
 
@@ -197,15 +193,14 @@ private fun ApexHighwayApp(viewModel: GameViewModel) {
                 GameOverOverlay(
                     summary = s,
                     bestScore = progress.bestScore,
-                    onPlayAgain = viewModel::startRace,
+                    onPlayAgain = viewModel::startRun,
                     onHome = viewModel::returnHome
                 )
             }
 
-            ScreenRoute.GARAGE -> GarageScreen(
+            ScreenRoute.NEST -> BirdNestScreen(
                 progress = progress,
-                onSelectOrBuyCar = { viewModel.selectOrBuyCar(it) },
-                onSelectOrBuyPaint = { viewModel.selectOrBuyPaint(it) },
+                onSelectOrBuySkin = { viewModel.selectOrBuySkin(it) },
                 onBack = viewModel::returnHome
             )
 
@@ -219,7 +214,7 @@ private fun ApexHighwayApp(viewModel: GameViewModel) {
                 onSetSound = viewModel::setSoundEnabled,
                 onSetMusic = viewModel::setMusicEnabled,
                 onSetHaptics = viewModel::setHapticsEnabled,
-                onSetControlMode = viewModel::setControlMode,
+                onSetPowerUps = viewModel::setPowerUpsEnabled,
                 onResetProgress = viewModel::resetProgress,
                 onBack = viewModel::returnHome
             )

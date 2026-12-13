@@ -9,9 +9,6 @@ import android.graphics.Color;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Movie;
-import android.graphics.PorterDuff;
-
-import com.caverock.androidsvg.SVG;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -24,9 +21,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Pre-decodes and caches all game bitmaps (PNG, JPG asphalt strip, SVG via AndroidSVG,
- * and properly composited GIF89a frames) off the UI thread so the 60+ FPS game loop
- * performs zero disk I/O or decoding.
+ * Pre-decodes and caches all Flappy Bird sprites, pipes, sky backdrop,
+ * and properly composited GIF89a frames off the UI thread for zero-allocation 60+ FPS rendering.
  */
 public final class GameAssetCache {
 
@@ -62,15 +58,10 @@ public final class GameAssetCache {
 
     private final Map<String, Bitmap> bitmaps = new HashMap<>();
     private final Map<String, AnimatedFrames> animations = new HashMap<>();
-    private Bitmap roadBitmap;
     private volatile boolean ready = false;
 
     public boolean isReady() {
         return ready;
-    }
-
-    public Bitmap getRoadBitmap() {
-        return roadBitmap;
     }
 
     public Bitmap getBitmap(String assetPath) {
@@ -81,58 +72,26 @@ public final class GameAssetCache {
         return animations.get(assetPath);
     }
 
-    public void preloadAll(Context context, List<String> vehicleAssets, List<String> gifAssets) {
+    public void preloadAll(Context context, List<String> spriteAssets, List<String> gifAssets) {
         if (ready) return;
         AssetManager am = context.getAssets();
 
-        roadBitmap = decodeRoadAsphaltStrip(am, "road.jpg");
-        bitmaps.put("game-logo.png", decodeBitmap(am, "game-logo.png", 512));
-
-        for (String path : vehicleAssets) {
-            Bitmap bmp;
-            if (path.endsWith(".svg")) {
-                bmp = decodeSvg(am, path, 220, 460);
-            } else {
-                bmp = decodeBitmap(am, path, 340);
-            }
+        for (String path : spriteAssets) {
+            int maxDim = path.contains("pipe") ? 1536 : (path.contains("bg") ? 1024 : 420);
+            Bitmap bmp = decodeBitmap(am, path, maxDim);
             if (bmp != null) {
                 bitmaps.put(path, bmp);
             }
         }
 
         for (String gifPath : gifAssets) {
-            AnimatedFrames anim = decodeGifFrames(am, gifPath, 112);
+            AnimatedFrames anim = decodeGifFrames(am, gifPath, 140);
             if (anim != null) {
                 animations.put(gifPath, anim);
             }
         }
 
         ready = true;
-    }
-
-    /**
-     * road.jpg (736x1472) includes desert cliffs on the sides and a 2-lane yellow center line.
-     * Crop only the clean asphalt lane grain strip (normalized x in [0.425, 0.480]) so it tiles
-     * seamlessly with Shader.TileMode.MIRROR across our 4-lane highway without rocks or yellow lines.
-     */
-    private Bitmap decodeRoadAsphaltStrip(AssetManager am, String path) {
-        try (InputStream is = am.open(path)) {
-            BitmapFactory.Options opts = new BitmapFactory.Options();
-            opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
-            Bitmap raw = BitmapFactory.decodeStream(is, null, opts);
-            if (raw == null) return null;
-            int w = raw.getWidth();
-            int h = raw.getHeight();
-            int cropX = Math.max(0, Math.round(w * 0.425f));
-            int cropW = Math.max(8, Math.min(w - cropX, Math.round(w * 0.055f)));
-            Bitmap strip = Bitmap.createBitmap(raw, cropX, 0, cropW, h);
-            if (strip != raw) raw.recycle();
-            Bitmap scaled = Bitmap.createScaledBitmap(strip, 96, 736, true);
-            if (scaled != strip) strip.recycle();
-            return scaled;
-        } catch (Exception e) {
-            return decodeBitmap(am, path, 512);
-        }
     }
 
     private Bitmap decodeBitmap(AssetManager am, String path, int maxDim) {
@@ -150,38 +109,6 @@ public final class GameAssetCache {
             Bitmap scaled = Bitmap.createScaledBitmap(raw, nw, nh, true);
             if (scaled != raw) raw.recycle();
             return scaled;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private Bitmap decodeSvg(AssetManager am, String path, int targetW, int targetH) {
-        try (InputStream is = am.open(path)) {
-            SVG svg = SVG.getFromInputStream(is);
-            float docW = svg.getDocumentWidth();
-            float docH = svg.getDocumentHeight();
-            if (docW <= 0 || docH <= 0) {
-                if (svg.getDocumentViewBox() != null) {
-                    docW = svg.getDocumentViewBox().width();
-                    docH = svg.getDocumentViewBox().height();
-                } else {
-                    docW = targetW;
-                    docH = targetH;
-                }
-            }
-            float aspect = docW / Math.max(1f, docH);
-            int w = targetW;
-            int h = Math.max(1, Math.round(w / aspect));
-            if (h > targetH) {
-                h = targetH;
-                w = Math.max(1, Math.round(h * aspect));
-            }
-            svg.setDocumentWidth(w);
-            svg.setDocumentHeight(h);
-            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(bmp);
-            svg.renderToCanvas(canvas);
-            return bmp;
         } catch (Exception e) {
             return null;
         }
@@ -244,10 +171,6 @@ public final class GameAssetCache {
         return bos.toByteArray();
     }
 
-    /**
-     * Spec-compliant GIF89a LZW + sub-rectangle + disposal frame decoder.
-     * Prevents Android Movie's ghosting/smearing on dispose=Background animated GIFs.
-     */
     private static final class Gif89aDecoder {
         private final byte[] data;
         private int pos;
@@ -314,8 +237,8 @@ public final class GameAssetCache {
             if (logicalW <= 0 || logicalH <= 0) return null;
 
             int packed = u8();
-            u8(); // background color index
-            u8(); // pixel aspect ratio
+            u8();
+            u8();
             if ((packed & 0x80) != 0) {
                 int gctSize = 1 << ((packed & 0x07) + 1);
                 gct = readColorTable(gctSize);
@@ -338,11 +261,10 @@ public final class GameAssetCache {
             while (pos < data.length) {
                 int block = u8();
                 if (block == 0x3B) {
-                    break; // Trailer
+                    break;
                 } else if (block == 0x21) {
                     int label = u8();
                     if (label == 0xF9) {
-                        // Graphic Control Extension
                         int gceSize = u8();
                         int gcePacked = u8();
                         disposal = (gcePacked >> 2) & 0x07;
@@ -351,7 +273,7 @@ public final class GameAssetCache {
                         delayMs = Math.max(20, delayCs * 10);
                         transIndex = u8();
                         if (gceSize > 4) pos += (gceSize - 4);
-                        u8(); // block terminator
+                        u8();
                     } else {
                         skipSubBlocks();
                     }
@@ -540,7 +462,7 @@ public final class GameAssetCache {
     }
 
     /**
-     * Builds a ColorMatrixColorFilter matching the paint finish's hue, saturation, and brightness.
+     * Builds a ColorMatrixColorFilter matching the bird plumage finish's hue, saturation, and brightness.
      */
     public static ColorMatrixColorFilter createPaintFilter(
             float hueDeg, float saturation, float brightness, boolean grayscale
