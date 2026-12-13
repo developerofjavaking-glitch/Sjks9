@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 150" width="960" height="150" role="img" aria-label="Flappy Bird Native Android Banner">
+  <defs>
+    <linearGradient id="skyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1324" />
+      <stop offset="55%" stop-color="#0F2942" />
+      <stop offset="100%" stop-color="#134E4A" />
+    </linearGradient>
+    <linearGradient id="accentBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FACC15" />
+      <stop offset="50%" stop-color="#22D3EE" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+  </defs>
+
+  <rect width="960" height="150" rx="18" fill="url(#skyGrad)" />
+  <rect x="0" y="0" width="960" height="4" rx="2" fill="url(#accentBar)" />
+
+  <!-- Subtle animated drifting clouds -->
+  <g fill="#FFFFFF" fill-opacity="0.08">
+    <g>
+      <circle cx="140" cy="48" r="22" />
+      <circle cx="164" cy="42" r="26" />
+      <circle cx="190" cy="48" r="20" />
+      <animateTransform attributeName="transform" type="translate" values="-20 0; 20 0; -20 0" dur="9s" repeatCount="indefinite" />
+    </g>
+    <g>
+      <circle cx="770" cy="42" r="18" />
+      <circle cx="792" cy="36" r="22" />
+      <circle cx="814" cy="43" r="17" />
+      <animateTransform attributeName="transform" type="translate" values="18 0; -18 0; 18 0" dur="11s" repeatCount="indefinite" />
+    </g>
+  </g>
+
+  <!-- Animated pulse ring -->
+  <circle cx="88" cy="76" r="34" fill="none" stroke="#FACC15" stroke-width="2" stroke-opacity="0.45">
+    <animate attributeName="r" values="30;38;30" dur="2.6s" repeatCount="indefinite" />
+    <animate attributeName="stroke-opacity" values="0.65;0.15;0.65" dur="2.6s" repeatCount="indefinite" />
+  </circle>
+
+  <!-- Vector Bird Emblem -->
+  <g transform="translate(88,76)">
+    <animateTransform attributeName="transform" type="translate" values="88,73; 88,79; 88,73" dur="1.4s" repeatCount="indefinite" />
+    <ellipse cx="0" cy="0" rx="22" ry="16" fill="#FACC15" stroke="#1E293B" stroke-width="2.5" />
+    <ellipse cx="-5" cy="2" rx="10" ry="6" fill="#FEF08A" stroke="#1E293B" stroke-width="2" />
+    <circle cx="9" cy="-5" r="6" fill="#FFFFFF" stroke="#1E293B" stroke-width="2" />
+    <circle cx="11" cy="-5" r="2.3" fill="#0F172A" />
+    <path d="M 16,-1 L 28,2 L 16,6 Z" fill="#FB923C" stroke="#1E293B" stroke-width="2" />
+  </g>
+
+  <text x="148" y="69" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="38" font-weight="800" letter-spacing="1.5">
+    FLAPPY BIRD
+  </text>
+  <text x="150" y="99" fill="#BAE6FD" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="16" font-weight="500">
+    Native Kotlin &amp; Jetpack Compose Arcade Engine · 60+ FPS Hardware Canvas · 100% Offline
+  </text>
+
+  <!-- Status Pill -->
+  <g transform="translate(765,56)">
+    <rect width="160" height="36" rx="18" fill="#10B981" fill-opacity="0.18" stroke="#10B981" stroke-width="1.5" />
+    <circle cx="22" cy="18" r="5" fill="#10B981">
+      <animate attributeName="opacity" values="1;0.35;1" dur="1.5s" repeatCount="indefinite" />
+    </circle>
+    <text x="36" y="23" fill="#6EE7B7" font-family="monospace" font-size="13" font-weight="700">ZERO WEBVIEW</text>
+  </g>
+</svg>
