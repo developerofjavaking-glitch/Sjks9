@@ -58,16 +58,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.apexhighway.game.boom.model.FlappyMedal
 import com.apexhighway.game.boom.model.HudSnapshot
 import com.apexhighway.game.boom.model.RunSummary
 import com.apexhighway.game.boom.ui.components.ApexPanel
-import com.apexhighway.game.boom.ui.components.AssetImage
-import com.apexhighway.game.boom.ui.components.CoinPill
 import com.apexhighway.game.boom.ui.components.RacingStripeBar
 import com.apexhighway.game.boom.ui.components.chamferShape
 import com.apexhighway.game.boom.ui.theme.ApexColors
-import java.util.Locale
 
 @Composable
 fun GameHudOverlay(
@@ -80,7 +76,7 @@ fun GameHudOverlay(
             .fillMaxSize()
             .systemBarsPadding()
     ) {
-        // Dedicated fullscreen flap detector placed beneath interactive HUD buttons
+        // Fullscreen tap detector placed underneath interactive buttons
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -94,102 +90,46 @@ fun GameHudOverlay(
                 }
         )
 
-        // Top HUD row: Sky Badge + Coins + Pause Button
-        Row(
+        // Top-right Pause button
+        Surface(
             modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.TopCenter)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .align(Alignment.TopEnd)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            shape = RoundedCornerShape(10.dp),
+            color = ApexColors.CarbonPanel,
+            border = BorderStroke(1.dp, ApexColors.Hairline)
         ) {
-            ApexPanel(accent = Color(0x5522D3EE), cutDp = 10.dp) {
-                Text(
-                    text = hud.skyName.uppercase(),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    color = ApexColors.Cyan,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+            IconButton(
+                onClick = onPause,
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("pause_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Pause,
+                    contentDescription = "Pause Game",
+                    tint = Color.White
                 )
             }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CoinPill(amountText = "+${hud.coinsEarned}")
-
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = ApexColors.CarbonPanel,
-                    border = BorderStroke(1.dp, ApexColors.Hairline)
-                ) {
-                    IconButton(
-                        onClick = onPause,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("pause_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Pause,
-                            contentDescription = "Pause Game",
-                            tint = Color.White
-                        )
-                    }
-                }
-            }
         }
 
-        // Giant arcade score readout centered near top
-        Column(
+        // Crisp centered arcade Score readout
+        Text(
+            text = hud.score.toString(),
+            style = MaterialTheme.typography.displayLarge.copy(
+                fontSize = 62.sp,
+                lineHeight = 64.sp,
+                shadow = Shadow(
+                    color = Color(0xCC000000),
+                    offset = Offset(0f, 5f),
+                    blurRadius = 8f
+                )
+            ),
+            color = Color.White,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 66.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = hud.score.toString(),
-                style = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = 60.sp,
-                    lineHeight = 62.sp,
-                    shadow = Shadow(
-                        color = Color(0xCC000000),
-                        offset = Offset(0f, 5f),
-                        blurRadius = 8f
-                    )
-                ),
-                color = Color.White
-            )
-
-            if (hud.activePowerUps.isNotEmpty()) {
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    hud.activePowerUps.forEach { (type, remSec) ->
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = ApexColors.CarbonPanel,
-                            border = BorderStroke(1.dp, type.accentColor.copy(alpha = 0.8f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                AssetImage(
-                                    assetPath = type.gifAsset,
-                                    contentDescription = type.label,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = "${type.label.uppercase()} ${String.format(Locale.US, "%.1fs", remSec)}",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = type.accentColor
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
+                .padding(top = 42.dp)
+        )
 
         // "GET READY — TAP TO FLAP!" prompt before the first tap
         AnimatedVisibility(
@@ -247,25 +187,25 @@ fun GameHudOverlay(
             }
         }
 
-        // Status banner (sky shift, shield absorb, achievement unlock)
+        // Subtle sky stage banner (Sunset / Starlit Night)
         AnimatedVisibility(
-            visible = hud.statusBanner != null,
+            visible = hud.skyBanner != null,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 36.dp)
+                .padding(bottom = 34.dp)
         ) {
-            hud.statusBanner?.let { banner ->
+            hud.skyBanner?.let { banner ->
                 Surface(
                     shape = chamferShape(10.dp),
-                    color = Color(0xE00A1324),
-                    border = BorderStroke(1.5.dp, ApexColors.Gold)
+                    color = Color(0xD80A1324),
+                    border = BorderStroke(1.dp, ApexColors.Cyan.copy(alpha = 0.7f))
                 ) {
                     Text(
                         text = banner,
                         style = MaterialTheme.typography.labelLarge,
-                        color = ApexColors.Gold,
+                        color = ApexColors.Cyan,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                 }
@@ -292,7 +232,7 @@ fun PauseOverlay(
         ApexPanel(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 420.dp),
+                .widthIn(max = 400.dp),
             accent = ApexColors.Cyan.copy(alpha = 0.6f),
             cutDp = 18.dp
         ) {
@@ -303,30 +243,21 @@ fun PauseOverlay(
             ) {
                 RacingStripeBar(leftColor = ApexColors.Cyan, rightColor = ApexColors.Gold)
                 Text(
-                    text = "FLIGHT PAUSED",
+                    text = "PAUSED",
                     style = MaterialTheme.typography.headlineMedium,
                     color = Color.White
                 )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("SCORE", style = MaterialTheme.typography.bodyMedium, color = ApexColors.MutedText)
-                        Text("${hud.score}", style = MaterialTheme.typography.displaySmall, color = ApexColors.Cyan)
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("COINS", style = MaterialTheme.typography.bodyMedium, color = ApexColors.MutedText)
-                        Text("+${hud.coinsEarned}", style = MaterialTheme.typography.displaySmall, color = ApexColors.Gold)
-                    }
-                }
+                Text(
+                    text = "SCORE ${hud.score}",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = ApexColors.Gold
+                )
 
                 Button(
                     onClick = onResume,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
+                        .height(52.dp)
                         .testTag("resume_button"),
                     shape = chamferShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -336,28 +267,28 @@ fun PauseOverlay(
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("RESUME FLIGHT", style = MaterialTheme.typography.titleLarge)
+                    Text("RESUME", style = MaterialTheme.typography.titleLarge)
                 }
 
                 OutlinedButton(
                     onClick = onRestart,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .height(48.dp)
                         .testTag("restart_button"),
                     shape = chamferShape(12.dp),
                     border = BorderStroke(1.dp, ApexColors.Gold)
                 ) {
                     Icon(Icons.Filled.Refresh, contentDescription = null, tint = ApexColors.Gold)
                     Spacer(Modifier.width(8.dp))
-                    Text("RESTART RUN", style = MaterialTheme.typography.labelLarge, color = ApexColors.Gold)
+                    Text("RESTART", style = MaterialTheme.typography.labelLarge, color = ApexColors.Gold)
                 }
 
                 OutlinedButton(
                     onClick = onHome,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .height(48.dp)
                         .testTag("home_button"),
                     shape = chamferShape(12.dp),
                     border = BorderStroke(1.dp, ApexColors.Hairline)
@@ -389,14 +320,14 @@ fun GameOverOverlay(
         ApexPanel(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 440.dp),
+                .widthIn(max = 420.dp),
             accent = if (summary.isNewBest) ApexColors.Gold else ApexColors.NitroCoral.copy(alpha = 0.7f),
             cutDp = 18.dp
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 RacingStripeBar(
                     leftColor = if (summary.isNewBest) ApexColors.Gold else ApexColors.NitroCoral,
@@ -424,7 +355,6 @@ fun GameOverOverlay(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        // Medal slot
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.weight(1f)
@@ -451,14 +381,13 @@ fun GameOverOverlay(
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = if (summary.medal == FlappyMedal.NONE) "SCORE 10+" else summary.medal.label,
+                                text = summary.medal.label,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
                                 color = summary.medal.color,
                                 textAlign = TextAlign.Center
                             )
                         }
 
-                        // Score & Best columns
                         Column(
                             modifier = Modifier.weight(1.2f),
                             horizontalAlignment = Alignment.End,
@@ -500,82 +429,6 @@ fun GameOverOverlay(
                     }
                 }
 
-                // Rewards earned row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Surface(
-                        modifier = Modifier.weight(1f),
-                        shape = chamferShape(10.dp),
-                        color = Color(0xFF0E1729),
-                        border = BorderStroke(1.dp, ApexColors.Gold.copy(alpha = 0.4f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            AssetImage(
-                                assetPath = "star-coin.gif",
-                                contentDescription = "Coins Earned",
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "+${summary.coinsEarned} COINS",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = ApexColors.Gold
-                            )
-                        }
-                    }
-
-                    Surface(
-                        modifier = Modifier.weight(1f),
-                        shape = chamferShape(10.dp),
-                        color = Color(0xFF0E1729),
-                        border = BorderStroke(1.dp, ApexColors.Emerald.copy(alpha = 0.4f))
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "+${summary.xpEarned} XP",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = ApexColors.Emerald
-                            )
-                        }
-                    }
-                }
-
-                if (summary.newlyUnlockedAwards.isNotEmpty()) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = chamferShape(10.dp),
-                        color = ApexColors.Gold.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, ApexColors.Gold.copy(alpha = 0.6f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            AssetImage(
-                                assetPath = summary.newlyUnlockedAwards.first().gifAsset,
-                                contentDescription = summary.newlyUnlockedAwards.first().name,
-                                modifier = Modifier.size(26.dp)
-                            )
-                            Text(
-                                text = "UNLOCKED: ${summary.newlyUnlockedAwards.joinToString { it.name }}",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = ApexColors.Gold
-                            )
-                        }
-                    }
-                }
-
-                // Actions
                 Button(
                     onClick = onPlayAgain,
                     modifier = Modifier

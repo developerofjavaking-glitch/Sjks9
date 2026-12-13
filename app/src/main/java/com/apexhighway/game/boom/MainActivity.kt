@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,14 +36,10 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apexhighway.game.boom.model.ScreenRoute
 import com.apexhighway.game.boom.ui.GameViewModel
-import com.apexhighway.game.boom.ui.components.AssetImage
-import com.apexhighway.game.boom.ui.screens.AwardsScreen
-import com.apexhighway.game.boom.ui.screens.BirdNestScreen
 import com.apexhighway.game.boom.ui.screens.GameHudOverlay
 import com.apexhighway.game.boom.ui.screens.GameOverOverlay
 import com.apexhighway.game.boom.ui.screens.HomeScreen
 import com.apexhighway.game.boom.ui.screens.PauseOverlay
-import com.apexhighway.game.boom.ui.screens.SettingsScreen
 import com.apexhighway.game.boom.ui.theme.ApexHighwayTheme
 
 class MainActivity : ComponentActivity() {
@@ -123,9 +118,6 @@ private fun FlappyBirdApp(viewModel: GameViewModel) {
         when (route) {
             ScreenRoute.PLAYING -> viewModel.pauseGame()
             ScreenRoute.PAUSED -> viewModel.resumeGame()
-            ScreenRoute.NEST,
-            ScreenRoute.AWARDS,
-            ScreenRoute.SETTINGS,
             ScreenRoute.GAME_OVER -> viewModel.returnHome()
             ScreenRoute.HOME -> Unit
         }
@@ -134,31 +126,25 @@ private fun FlappyBirdApp(viewModel: GameViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0B1222))
+            .background(Color(0xFF70C5CE))
     ) {
         if (!assetsReady) {
             Column(
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                AssetImage(
-                    assetPath = "flappy/flappybird.gif",
-                    contentDescription = "Flappy Bird",
-                    modifier = Modifier.size(120.dp)
-                )
-                Spacer(Modifier.height(16.dp))
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.height(10.dp))
+                CircularProgressIndicator(color = Color.White)
+                Spacer(Modifier.height(12.dp))
                 Text(
-                    text = "LOADING SKIES & PIPES...",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color(0xFFBAE6FD)
+                    text = "FLAPPY BIRD",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Color.White
                 )
             }
             return@Box
         }
 
-        // Native 60+ FPS Hardware-Accelerated Flappy Bird Canvas
+        // Hardware-Accelerated 60+ FPS Flappy Bird Canvas
         Canvas(modifier = Modifier.fillMaxSize()) {
             @Suppress("UNUSED_VARIABLE")
             val tick = viewModel.frameTick.longValue
@@ -171,9 +157,15 @@ private fun FlappyBirdApp(viewModel: GameViewModel) {
         when (route) {
             ScreenRoute.HOME -> HomeScreen(
                 progress = progress,
+                birdFrames = com.apexhighway.game.boom.model.GameCatalog.birdFrames.mapNotNull {
+                    viewModel.getSpriteBitmap(it)
+                },
                 onStartRun = viewModel::startRun,
                 onSelectDifficulty = viewModel::setDifficulty,
-                onNavigate = viewModel::navigateTo
+                onSetSound = viewModel::setSoundEnabled,
+                onSetMusic = viewModel::setMusicEnabled,
+                onSetHaptics = viewModel::setHapticsEnabled,
+                onResetBest = viewModel::resetBestScore
             )
 
             ScreenRoute.PLAYING -> GameHudOverlay(
@@ -197,27 +189,6 @@ private fun FlappyBirdApp(viewModel: GameViewModel) {
                     onHome = viewModel::returnHome
                 )
             }
-
-            ScreenRoute.NEST -> BirdNestScreen(
-                progress = progress,
-                onSelectOrBuySkin = { viewModel.selectOrBuySkin(it) },
-                onBack = viewModel::returnHome
-            )
-
-            ScreenRoute.AWARDS -> AwardsScreen(
-                progress = progress,
-                onBack = viewModel::returnHome
-            )
-
-            ScreenRoute.SETTINGS -> SettingsScreen(
-                progress = progress,
-                onSetSound = viewModel::setSoundEnabled,
-                onSetMusic = viewModel::setMusicEnabled,
-                onSetHaptics = viewModel::setHapticsEnabled,
-                onSetPowerUps = viewModel::setPowerUpsEnabled,
-                onResetProgress = viewModel::resetProgress,
-                onBack = viewModel::returnHome
-            )
         }
     }
 }

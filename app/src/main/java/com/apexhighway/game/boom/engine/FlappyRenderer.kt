@@ -1,23 +1,18 @@
 package com.apexhighway.game.boom.engine
 
 import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
-import androidx.compose.ui.graphics.toArgb
 import com.apexhighway.game.boom.assets.GameAssetCache
 import com.apexhighway.game.boom.model.GameCatalog
-import com.apexhighway.game.boom.model.PowerUpType
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
 
 /**
- * Hardware-accelerated Canvas renderer drawing the authentic Flappy Bird background,
- * parallax clouds, Starlit Night stars, top & bottom green pipes, scrolling ground,
- * collectibles, feather particles, and 4-frame wing-animated bird sprite.
+ * Pure, zero-allocation hardware-accelerated Canvas renderer drawing
+ * the authentic Flappy Bird skyline, clouds, twilight stars, top & bottom pipes,
+ * scrolling ground, feather particles, and 4-frame wing-animated bird.
  */
 class FlappyRenderer(
     private val assetCache: GameAssetCache
@@ -30,7 +25,6 @@ class FlappyRenderer(
     private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pipePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val birdPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     private val dirtPaint = Paint().apply {
         color = 0xFFDED895.toInt()
@@ -44,24 +38,9 @@ class FlappyRenderer(
     private val groundBorderPaint = Paint().apply {
         color = 0xFF2E4716.toInt()
     }
-    private val auraPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-    }
-    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val particlePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val flashPaint = Paint()
-    private val popupPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT_BOLD
-    }
-    private val popupShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT_BOLD
-    }
-
     private val drawRect = RectF()
-    private var cachedSkinId: String? = null
-    private var cachedSkinFilter: ColorMatrixColorFilter? = null
 
     fun draw(canvas: Canvas, engine: FlappyEngine) {
         val w = engine.viewWidth
@@ -72,12 +51,10 @@ class FlappyRenderer(
         canvas.save()
         if (engine.shakeTimer > 0f) {
             val mag = engine.shakeTimer * 24f
-            val sx = sin(engine.elapsedMs * 0.17f) * mag
-            val sy = cos(engine.elapsedMs * 0.23f) * mag
-            canvas.translate(sx, sy)
+            canvas.translate(sin(engine.elapsedMs * 0.17f) * mag, cos(engine.elapsedMs * 0.23f) * mag)
         }
 
-        // 1. Tiled Classic Sky + City Skyline Background (flappybirdbg.png)
+        // 1. Tiled Classic Sky & Skyline Backdrop (flappybirdbg.png)
         val bgBmp = assetCache.getBitmap("flappy/flappybirdbg.png")
         if (bgBmp != null) {
             val tileW = max(w * 0.5f, groundY * (bgBmp.width.toFloat() / max(1, bgBmp.height)))
@@ -93,7 +70,6 @@ class FlappyRenderer(
             canvas.drawRect(0f, 0f, w, groundY, skyTintPaint)
         }
 
-        // Sky Stage Dusk / Night Tint + Twinkling Stars
         val sky = engine.currentSky
         if (sky.tintColor != 0) {
             skyTintPaint.color = sky.tintColor
@@ -101,14 +77,14 @@ class FlappyRenderer(
         }
         if (sky.showStars) {
             for (s in engine.starPool) {
-                val twinkle = (0.45f + 0.55f * sin(engine.elapsedMs * 0.004f + s.phase))
+                val twinkle = 0.45f + 0.55f * sin(engine.elapsedMs * 0.004f + s.phase)
                 val alpha = (twinkle * 220f).toInt().coerceIn(30, 230)
                 starPaint.color = (alpha shl 24) or 0xFEF9C3
                 canvas.drawCircle(s.xNorm * w, s.yNorm * groundY, s.size, starPaint)
             }
         }
 
-        // 2. Soft Drifting Clouds
+        // 2. Drifting Clouds
         for (c in engine.cloudPool) {
             val r = 28f * c.scale
             canvas.drawCircle(c.x, c.y, r, cloudPaint)
@@ -116,7 +92,7 @@ class FlappyRenderer(
             canvas.drawCircle(c.x + r * 1.55f, c.y + r * 0.05f, r * 0.72f, cloudPaint)
         }
 
-        // 3. Top & Bottom Pipes (toppipe.png / bottompipe.png)
+        // 3. Top & Bottom Pipes
         val topPipeBmp = assetCache.getBitmap("flappy/toppipe.png")
         val bottomPipeBmp = assetCache.getBitmap("flappy/bottompipe.png")
         val pw = engine.pipeWidth
@@ -136,46 +112,10 @@ class FlappyRenderer(
             }
         }
 
-        // 4. Bonus Star Coins
-        val coinAnim = assetCache.getAnimation("star-coin.gif")
-        val coinSize = engine.birdWidth * 0.68f
-        for (c in engine.coinPool) {
-            if (!c.active) continue
-            val cy = c.y + sin(c.bobPhase) * (engine.birdHeight * 0.14f)
-            glowPaint.color = 0x44FACC15
-            canvas.drawCircle(c.x, cy, coinSize * 0.64f, glowPaint)
-            val bmp = coinAnim?.frameAt(engine.elapsedMs)
-            if (bmp != null) {
-                drawRect.set(c.x - coinSize * 0.5f, cy - coinSize * 0.5f, c.x + coinSize * 0.5f, cy + coinSize * 0.5f)
-                canvas.drawBitmap(bmp, null, drawRect, bitmapPaint)
-            }
-        }
-
-        // 5. Power-Ups
-        val puSize = engine.birdWidth * 0.78f
-        for (pu in engine.powerUpPool) {
-            if (!pu.active) continue
-            val py = pu.y + sin(pu.bobPhase) * (engine.birdHeight * 0.16f)
-            val accentRgb = pu.type.accentColor.toArgb() and 0x00FFFFFF
-            glowPaint.color = 0x33000000 or accentRgb
-            canvas.drawCircle(pu.x, py, puSize * 0.72f, glowPaint)
-            auraPaint.color = 0xDD000000.toInt() or accentRgb
-            auraPaint.strokeWidth = 4f
-            val pulse = 1f + sin(engine.elapsedMs * 0.01f) * 0.08f
-            canvas.drawCircle(pu.x, py, puSize * 0.62f * pulse, auraPaint)
-
-            val anim = assetCache.getAnimation(pu.type.gifAsset)
-            val bmp = anim?.frameAt(engine.elapsedMs)
-            if (bmp != null) {
-                drawRect.set(pu.x - puSize * 0.5f, py - puSize * 0.5f, pu.x + puSize * 0.5f, py + puSize * 0.5f)
-                canvas.drawBitmap(bmp, null, drawRect, bitmapPaint)
-            }
-        }
-
-        // 6. Classic Striped Scrolling Ground
+        // 4. Scrolling Striped Ground
         drawScrollingGround(canvas, engine, w, h, groundY)
 
-        // 7. Feather & Spark Particles
+        // 5. Feather & Impact Particles
         for (pt in engine.particlePool) {
             if (!pt.active) continue
             val alpha = ((pt.life / pt.maxLife) * 255f).toInt().coerceIn(0, 255)
@@ -183,23 +123,10 @@ class FlappyRenderer(
             canvas.drawCircle(pt.x, pt.y, pt.size, particlePaint)
         }
 
-        // 8. Flappy Bird Sprite (4-frame flap + plumage tint + shield ring + rotation)
+        // 6. Flappy Bird Sprite
         drawBird(canvas, engine)
 
-        // 9. Floating Score & Coin Popups (fast 2-pass drop shadow, zero HWUI blur allocation)
-        val popSize = (engine.birdWidth * 0.34f).coerceIn(28f, 46f)
-        popupPaint.textSize = popSize
-        popupShadowPaint.textSize = popSize
-        for (pop in engine.popupPool) {
-            if (!pop.active) continue
-            val alpha = ((pop.life / 0.85f) * 255f).toInt().coerceIn(0, 255)
-            popupShadowPaint.color = (alpha shl 24)
-            canvas.drawText(pop.text, pop.x + 2.5f, pop.y + 3f, popupShadowPaint)
-            popupPaint.color = (pop.color and 0x00FFFFFF) or (alpha shl 24)
-            canvas.drawText(pop.text, pop.x, pop.y, popupPaint)
-        }
-
-        // 10. Crash White Screen Flash
+        // 7. Crash Flash
         if (engine.flashAlpha > 0.01f) {
             flashPaint.color = ((engine.flashAlpha * 230f).toInt().coerceIn(0, 230) shl 24) or 0xFFFFFF
             canvas.drawRect(0f, 0f, w, h, flashPaint)
@@ -239,28 +166,6 @@ class FlappyRenderer(
         val by = engine.birdY
         val bw = engine.birdWidth
         val bh = engine.birdHeight
-
-        val skin = engine.selectedSkin
-        if (cachedSkinId != skin.id) {
-            cachedSkinId = skin.id
-            cachedSkinFilter = if (skin.id == "classic") null else {
-                GameAssetCache.createPaintFilter(
-                    skin.hueDeg,
-                    skin.saturation,
-                    skin.brightness,
-                    skin.grayscale
-                )
-            }
-        }
-        birdPaint.colorFilter = cachedSkinFilter
-        birdPaint.alpha = if (engine.invulnTimer > 0f && ((engine.elapsedMs / 75L) % 2L == 0L)) 130 else 255
-
-        if (engine.hasPowerUp(PowerUpType.SHIELD)) {
-            auraPaint.color = 0xCC38BDF8.toInt()
-            auraPaint.strokeWidth = 5f
-            val r = max(bw, bh) * 0.72f + sin(engine.elapsedMs * 0.01f) * 4f
-            canvas.drawCircle(bx, by, r, auraPaint)
-        }
 
         canvas.save()
         canvas.rotate(engine.birdTiltDeg, bx, by)

@@ -1,18 +1,15 @@
 package com.apexhighway.game.boom.engine
 
-import androidx.compose.ui.graphics.toArgb
 import com.apexhighway.game.boom.audio.SoundEngine
 import com.apexhighway.game.boom.data.PlayerProgress
-import com.apexhighway.game.boom.model.AwardDef
-import com.apexhighway.game.boom.model.BirdSkinSpec
 import com.apexhighway.game.boom.model.Difficulty
 import com.apexhighway.game.boom.model.FlappyMedal
 import com.apexhighway.game.boom.model.GameCatalog
 import com.apexhighway.game.boom.model.HudSnapshot
-import com.apexhighway.game.boom.model.PowerUpType
 import com.apexhighway.game.boom.model.RunSummary
 import com.apexhighway.game.boom.model.SkyStage
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -20,19 +17,16 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
- * Zero-allocation 60+ FPS native Flappy Bird simulation engine featuring
- * classic tap-to-flap physics, pipe scoring, rounded-hitbox collision,
- * dying tumble animation, collectibles, day-to-night sky progression, and AI attract mode.
+ * Pure, zero-allocation 60+ FPS native Flappy Bird simulation engine calibrated to flappy-bird-master:
+ * snappy tap-to-flap physics, clean pipe scoring, rounded-hitbox collision,
+ * dying tumble animation, day-to-night progression, and live AI attract mode.
  */
 class FlappyEngine(
     private val soundEngine: SoundEngine
 ) {
     companion object {
         const val MAX_PIPES = 12
-        const val MAX_COINS = 14
-        const val MAX_POWERUPS = 3
-        const val MAX_PARTICLES = 90
-        const val MAX_POPUPS = 10
+        const val MAX_PARTICLES = 64
         const val MAX_CLOUDS = 6
         const val MAX_STARS = 36
     }
@@ -49,21 +43,6 @@ class FlappyEngine(
         var passed = false
     }
 
-    class CoinItem {
-        var active = false
-        var x = 0f
-        var y = 0f
-        var bobPhase = 0f
-    }
-
-    class PowerUpItem {
-        var active = false
-        var type = PowerUpType.SHIELD
-        var x = 0f
-        var y = 0f
-        var bobPhase = 0f
-    }
-
     class Particle {
         var active = false
         var x = 0f
@@ -73,15 +52,6 @@ class FlappyEngine(
         var life = 0f
         var maxLife = 0.5f
         var size = 5f
-        var color = 0xFFFFFFFF.toInt()
-    }
-
-    class PopupText {
-        var active = false
-        var text = ""
-        var x = 0f
-        var y = 0f
-        var life = 0f
         var color = 0xFFFFFFFF.toInt()
     }
 
@@ -100,15 +70,9 @@ class FlappyEngine(
     }
 
     val pipePool = Array(MAX_PIPES) { PipePair() }
-    val coinPool = Array(MAX_COINS) { CoinItem() }
-    val powerUpPool = Array(MAX_POWERUPS) { PowerUpItem() }
     val particlePool = Array(MAX_PARTICLES) { Particle() }
-    val popupPool = Array(MAX_POPUPS) { PopupText() }
     val cloudPool = Array(MAX_CLOUDS) { CloudProp() }
     val starPool = Array(MAX_STARS) { StarDot() }
-
-    private val powerTimers = HashMap<PowerUpType, Float>(4)
-    private val unlockedDuringRun = HashSet<String>(10)
 
     var viewWidth = 1080f
         private set
@@ -136,11 +100,7 @@ class FlappyEngine(
     var wingFrameIndex = 0
         private set
 
-    var selectedSkin: BirdSkinSpec = GameCatalog.birdSkins.first()
-        private set
     var difficulty: Difficulty = Difficulty.NORMAL
-        private set
-    var powerUpsEnabled: Boolean = true
         private set
 
     var isPlaying = false
@@ -154,8 +114,6 @@ class FlappyEngine(
 
     var elapsedMs = 0L
         private set
-    var runElapsedSec = 0f
-        private set
     var bgScrollPx = 0.0
         private set
     var groundScrollPx = 0.0
@@ -163,19 +121,15 @@ class FlappyEngine(
 
     var score = 0
         private set
-    var runCoins = 0
-        private set
     var currentSky: SkyStage = GameCatalog.skyStages.first()
         private set
     var flashAlpha = 0f
         private set
     var shakeTimer = 0f
         private set
-    var invulnTimer = 0f
-        private set
 
-    private var statusBanner: String? = null
-    private var statusBannerTimer = 0f
+    private var skyBanner: String? = null
+    private var skyBannerTimer = 0f
     private var wingTimer = 0f
     private var wingBoostTimer = 0f
     private var pipesSpawnedCount = 0
@@ -184,10 +138,8 @@ class FlappyEngine(
     private var decorInitialized = false
     private var attractFlapCooldown = 0f
 
-    fun applyConfig(skin: BirdSkinSpec, diff: Difficulty, allowPowerUps: Boolean) {
-        selectedSkin = skin
+    fun applyDifficulty(diff: Difficulty) {
         difficulty = diff
-        powerUpsEnabled = allowPowerUps
     }
 
     fun updateViewport(width: Float, height: Float) {
@@ -196,9 +148,9 @@ class FlappyEngine(
         viewWidth = width
         viewHeight = height
         groundY = height * 0.86f
-        birdWidth = min(width * 0.132f, groundY * 0.088f).coerceAtLeast(64f)
+        birdWidth = min(width * 0.130f, groundY * 0.086f).coerceAtLeast(64f)
         birdHeight = birdWidth * (288f / 408f)
-        birdX = min(width * 0.28f, groundY * 0.36f)
+        birdX = min(width * 0.25f, groundY * 0.34f)
         pipeWidth = min(width * 0.185f, groundY * 0.125f).coerceAtLeast(92f)
         pipeHeight = pipeWidth * 8.0f
 
@@ -207,6 +159,7 @@ class FlappyEngine(
             decorInitialized = true
             if (!isPlaying) {
                 birdY = groundY * 0.45f
+                lastGapCenterY = groundY * 0.46f
             }
         }
     }
@@ -233,13 +186,10 @@ class FlappyEngine(
         isDying = false
         isPaused = false
         dieSoundPlayed = false
-        runElapsedSec = 0f
         score = 0
-        runCoins = 0
         currentSky = GameCatalog.skyStages[0]
         flashAlpha = 0f
         shakeTimer = 0f
-        invulnTimer = 0f
         birdY = groundY * 0.46f
         birdVelocityY = 0f
         birdTiltDeg = 0f
@@ -248,20 +198,14 @@ class FlappyEngine(
         wingBoostTimer = 0f
         pipesSpawnedCount = 0
         lastGapCenterY = groundY * 0.46f
-        statusBanner = null
-        statusBannerTimer = 0f
-
-        powerTimers.clear()
-        unlockedDuringRun.clear()
+        skyBanner = null
+        skyBannerTimer = 0f
         clearEntityPools()
     }
 
     private fun clearEntityPools() {
         for (p in pipePool) p.active = false
-        for (c in coinPool) c.active = false
-        for (pu in powerUpPool) pu.active = false
         for (pt in particlePool) pt.active = false
-        for (pop in popupPool) pop.active = false
     }
 
     fun setPaused(paused: Boolean) {
@@ -274,14 +218,12 @@ class FlappyEngine(
         waitingFirstFlap = false
         isDying = false
         isPaused = false
-        powerTimers.clear()
         clearEntityPools()
         birdY = groundY * 0.45f
         birdVelocityY = 0f
         birdTiltDeg = 0f
+        currentSky = GameCatalog.skyStages[0]
     }
-
-    fun hasPowerUp(type: PowerUpType): Boolean = (powerTimers[type] ?: 0f) > 0f
 
     fun flap() {
         if (!isPlaying || isPaused || isDying) return
@@ -289,14 +231,12 @@ class FlappyEngine(
             waitingFirstFlap = false
             spawnPipePair(viewWidth + pipeWidth * 0.25f)
         }
-        // Crisp 60Hz-calibrated upward impulse matching flappy-bird-master (velocityY = -6 on 640px board)
         val flapVel = -groundY * 0.58f * sqrt(difficulty.gravityMult)
         birdVelocityY = flapVel
         birdTiltDeg = -25f
         wingBoostTimer = 0.22f
         soundEngine.playWing()
 
-        // Crisp feather puff on flap
         repeat(4) {
             spawnParticle(
                 birdX - birdWidth * 0.28f,
@@ -304,13 +244,13 @@ class FlappyEngine(
                 -70f - Random.nextFloat() * 110f,
                 60f + Random.nextFloat() * 130f,
                 0.28f + Random.nextFloat() * 0.14f,
-                5.5f + Random.nextFloat() * 3.5f,
-                selectedSkin.trailColor
+                5f + Random.nextFloat() * 3f,
+                0xFFFDE047.toInt()
             )
         }
     }
 
-    fun step(dtSecRaw: Float, progress: PlayerProgress, onAwardLive: (AwardDef) -> Unit): RunSummary? {
+    fun step(dtSecRaw: Float, progress: PlayerProgress): RunSummary? {
         val dt = dtSecRaw.coerceIn(0.001f, 0.05f)
         elapsedMs += (dt * 1000f).toLong()
 
@@ -323,15 +263,13 @@ class FlappyEngine(
 
         if (flashAlpha > 0f) flashAlpha = max(0f, flashAlpha - dt * 3.6f)
         if (shakeTimer > 0f) shakeTimer = max(0f, shakeTimer - dt)
-        if (invulnTimer > 0f) invulnTimer = max(0f, invulnTimer - dt)
-        if (statusBannerTimer > 0f) {
-            statusBannerTimer -= dt
-            if (statusBannerTimer <= 0f) statusBanner = null
+        if (skyBannerTimer > 0f) {
+            skyBannerTimer -= dt
+            if (skyBannerTimer <= 0f) skyBanner = null
         }
 
-        updateParticlesAndPopups(dt)
+        updateParticles(dt)
 
-        // Dying tumble to the ground
         if (isDying) {
             val gravity = groundY * 2.85f
             birdVelocityY = min(groundY * 1.35f, birdVelocityY + gravity * dt)
@@ -339,22 +277,19 @@ class FlappyEngine(
             birdTiltDeg = min(90f, birdTiltDeg + 340f * dt)
             wingFrameIndex = 1
 
-            val ry = birdHeight * 0.36f
+            val ry = birdHeight * 0.35f
             if (birdY + ry >= groundY) {
                 birdY = groundY - ry
                 isPlaying = false
                 isDying = false
-                return buildRunSummary(progress, onAwardLive)
+                return buildRunSummary(progress)
             }
             return null
         }
 
         val pipeSpacingX = max(pipeWidth * 2.95f, min(viewWidth * 0.54f, groundY * 0.40f))
-        val slowActive = hasPowerUp(PowerUpType.SLOW)
-        val doubleActive = hasPowerUp(PowerUpType.DOUBLE)
-        val scrollSpeed = pipeSpacingX * 0.68f * difficulty.speedMult * (if (slowActive) 0.62f else 1f)
+        val scrollSpeed = pipeSpacingX * 0.68f * difficulty.speedMult
 
-        // Hover gently until the player's first tap
         if (waitingFirstFlap) {
             bgScrollPx += (scrollSpeed * 0.22f * dt).toDouble()
             groundScrollPx += (scrollSpeed * dt).toDouble()
@@ -365,36 +300,24 @@ class FlappyEngine(
             return null
         }
 
-        runElapsedSec += dt
-
-        val powerKeys = powerTimers.keys.toList()
-        for (key in powerKeys) {
-            val rem = (powerTimers[key] ?: 0f) - dt
-            if (rem <= 0f) powerTimers.remove(key) else powerTimers[key] = rem
-        }
-
-        // Scroll sky clouds, backdrop & ground
         bgScrollPx += (scrollSpeed * 0.22f * dt).toDouble()
         groundScrollPx += (scrollSpeed * dt).toDouble()
         updateClouds(scrollSpeed, dt)
 
-        // Bird gravity & pitch physics (tuned to flappybird.js gravity = 0.4 @ 60Hz)
         val prevBirdY = birdY
         val gravity = groundY * 2.25f * difficulty.gravityMult
         val maxFall = groundY * 1.10f
         birdVelocityY = min(maxFall, birdVelocityY + gravity * dt)
         birdY += birdVelocityY * dt
 
-        val rx = birdWidth * 0.35f
-        val ry = birdHeight * 0.36f
+        val rx = birdWidth * 0.34f
+        val ry = birdHeight * 0.35f
 
-        // Ceiling clamp
         if (birdY - ry < 0f) {
             birdY = ry
             if (birdVelocityY < 0f) birdVelocityY = 0f
         }
 
-        // Smooth pitch angle: snappy upward tilt on flap, graceful nose-dive when falling
         if (birdVelocityY < 0f) {
             birdTiltDeg += (-25f - birdTiltDeg) * min(1f, dt * 16f)
         } else {
@@ -404,16 +327,14 @@ class FlappyEngine(
         }
         stepWingAnimation(dt, forceFast = wingBoostTimer > 0f || birdVelocityY < 0f)
 
-        // Check ground collision
         if (birdY + ry >= groundY) {
             birdY = groundY - ry
             triggerCrash(hitGround = true)
             isPlaying = false
             isDying = false
-            return buildRunSummary(progress, onAwardLive)
+            return buildRunSummary(progress)
         }
 
-        // Spawn next pipe when rightmost active pipe clears spacing
         var rightmostX = -1f
         for (p in pipePool) {
             if (p.active && p.x > rightmostX) rightmostX = p.x
@@ -422,7 +343,6 @@ class FlappyEngine(
             spawnPipePair(max(viewWidth + pipeWidth * 0.4f, rightmostX + pipeSpacingX))
         }
 
-        // Update pipes, scoring, and collision checks
         for (p in pipePool) {
             if (!p.active) continue
             p.x -= scrollSpeed * dt
@@ -437,82 +357,24 @@ class FlappyEngine(
                 continue
             }
 
-            // Score point when bird center clears pipe center
             if (!p.passed && birdX > p.x + pipeWidth * 0.5f) {
                 p.passed = true
-                val pts = if (doubleActive) 2 else 1
-                score += pts
+                score += 1
                 soundEngine.playPoint()
                 updateSkyStage()
-                spawnPopup("+$pts", birdX + birdWidth * 0.3f, birdY - birdHeight * 0.7f, 0xFFFFFFFF.toInt())
             }
 
-            // Rounded hitbox collision vs top & bottom pipes (with vertical sweep)
             val topBottom = p.gapCenterY - p.gapHeight * 0.5f
             val bottomTop = p.gapCenterY + p.gapHeight * 0.5f
             val hitTop = circleIntersectsPipe(p.x, topBottom - pipeHeight, p.x + pipeWidth, topBottom, rx, ry, prevBirdY)
             val hitBottom = circleIntersectsPipe(p.x, bottomTop, p.x + pipeWidth, bottomTop + pipeHeight, rx, ry, prevBirdY)
 
-            if ((hitTop || hitBottom) && invulnTimer <= 0f) {
-                if (hasPowerUp(PowerUpType.SHIELD)) {
-                    powerTimers.remove(PowerUpType.SHIELD)
-                    invulnTimer = 1.15f
-                    birdVelocityY = -groundY * 0.35f
-                    birdY = p.gapCenterY.coerceIn(ry + 20f, groundY - ry - 20f)
-                    shakeTimer = 0.22f
-                    soundEngine.playHit()
-                    spawnBurst(birdX, birdY, 0xFF38BDF8.toInt(), 20)
-                    spawnPopup("SHIELD SAVED!", birdX, birdY - birdHeight, 0xFF38BDF8.toInt())
-                } else {
-                    triggerCrash(hitGround = false)
-                    return null
-                }
+            if (hitTop || hitBottom) {
+                triggerCrash(hitGround = false)
+                return null
             }
         }
 
-        // Update Coins
-        val coinRadius = birdWidth * 0.34f
-        for (c in coinPool) {
-            if (!c.active) continue
-            c.x -= scrollSpeed * dt
-            c.bobPhase += 4.2f * dt
-            val cy = c.y + sin(c.bobPhase) * (birdHeight * 0.14f)
-            val dx = (c.x - birdX) / (rx + coinRadius)
-            val dy = (cy - birdY) / (ry + coinRadius)
-            if (dx * dx + dy * dy <= 1f) {
-                c.active = false
-                val amt = difficulty.coinMult
-                runCoins += amt
-                soundEngine.playCollect()
-                spawnBurst(c.x, cy, 0xFFFACC15.toInt(), 12)
-                spawnPopup("+$amt COIN", c.x, cy - 22f, 0xFFFACC15.toInt())
-            } else if (c.x < -80f) {
-                c.active = false
-            }
-        }
-
-        // Update Power-Ups
-        val puRadius = birdWidth * 0.40f
-        for (pu in powerUpPool) {
-            if (!pu.active) continue
-            pu.x -= scrollSpeed * dt
-            pu.bobPhase += 3.5f * dt
-            val py = pu.y + sin(pu.bobPhase) * (birdHeight * 0.16f)
-            val dx = (pu.x - birdX) / (rx + puRadius)
-            val dy = (py - birdY) / (ry + puRadius)
-            if (dx * dx + dy * dy <= 1f) {
-                pu.active = false
-                powerTimers[pu.type] = pu.type.durationSec
-                soundEngine.playPowerUp()
-                val accent = pu.type.accentColor.toArgb()
-                spawnBurst(pu.x, py, accent, 16)
-                spawnPopup(pu.type.label.uppercase(), pu.x, py - 24f, accent)
-            } else if (pu.x < -80f) {
-                pu.active = false
-            }
-        }
-
-        checkLiveAwards(progress, onAwardLive)
         return null
     }
 
@@ -550,7 +412,7 @@ class FlappyEngine(
             birdVelocityY = max(0f, birdVelocityY * 0.3f)
             soundEngine.playDie()
         }
-        spawnBurst(birdX, birdY, selectedSkin.trailColor, 18)
+        spawnBurst(birdX, birdY, 0xFFFDE047.toInt(), 16)
         spawnBurst(birdX, birdY, 0xFFFFFFFF.toInt(), 8)
     }
 
@@ -563,15 +425,15 @@ class FlappyEngine(
         val target = GameCatalog.skyStages[targetIndex]
         if (target.name != currentSky.name) {
             currentSky = target
-            statusBanner = target.name.uppercase()
-            statusBannerTimer = 2.2f
+            skyBanner = target.name.uppercase()
+            skyBannerTimer = 2.0f
         }
     }
 
     private fun stepWingAnimation(dt: Float, forceFast: Boolean) {
         if (wingBoostTimer > 0f) wingBoostTimer = max(0f, wingBoostTimer - dt)
         if (!forceFast && birdVelocityY > groundY * 0.35f) {
-            wingFrameIndex = 1 // Glide pose during steep dive
+            wingFrameIndex = 1
             return
         }
         wingTimer += dt
@@ -583,12 +445,12 @@ class FlappyEngine(
     }
 
     private fun stepAttractMode(dt: Float) {
-        val pipeSpacingX = max(pipeWidth * 3.15f, min(viewWidth * 0.58f, groundY * 0.42f))
+        val pipeSpacingX = max(pipeWidth * 2.95f, min(viewWidth * 0.54f, groundY * 0.40f))
         val scrollSpeed = pipeSpacingX * 0.62f
         bgScrollPx += (scrollSpeed * 0.22f * dt).toDouble()
         groundScrollPx += (scrollSpeed * dt).toDouble()
         updateClouds(scrollSpeed, dt)
-        updateParticlesAndPopups(dt)
+        updateParticles(dt)
 
         var rightmostX = -1f
         for (p in pipePool) {
@@ -602,7 +464,6 @@ class FlappyEngine(
             spawnPipePair(max(viewWidth * 0.65f, rightmostX + pipeSpacingX), attract = true)
         }
 
-        // Gentle AI pilot aiming for the upcoming pipe gap
         var targetY = groundY * 0.46f
         var bestDx = Float.MAX_VALUE
         for (p in pipePool) {
@@ -639,7 +500,7 @@ class FlappyEngine(
         }
     }
 
-    private fun updateParticlesAndPopups(dt: Float) {
+    private fun updateParticles(dt: Float) {
         for (pt in particlePool) {
             if (!pt.active) continue
             pt.x += pt.vx * dt
@@ -647,12 +508,6 @@ class FlappyEngine(
             pt.vy += 420f * dt
             pt.life -= dt
             if (pt.life <= 0f) pt.active = false
-        }
-        for (pop in popupPool) {
-            if (!pop.active) continue
-            pop.y -= 72f * dt
-            pop.life -= dt
-            if (pop.life <= 0f) pop.active = false
         }
     }
 
@@ -682,29 +537,6 @@ class FlappyEngine(
             difficulty == Difficulty.NORMAL && score >= 20 -> groundY * 0.045f
             else -> 0f
         }
-
-        if (attract) return
-
-        // Spawn bonus Star Coin inside 55% of pipe gaps
-        if (Random.nextFloat() < 0.55f) {
-            val coin = coinPool.firstOrNull { !it.active }
-            if (coin != null) {
-                coin.active = true
-                coin.x = x + pipeWidth * 0.5f
-                coin.y = centerY + (Random.nextFloat() - 0.5f) * (gapH * 0.34f)
-                coin.bobPhase = Random.nextFloat() * 6.283f
-            }
-        } else if (powerUpsEnabled && pipesSpawnedCount >= 5 && pipesSpawnedCount % 7 == 0) {
-            val pu = powerUpPool.firstOrNull { !it.active }
-            if (pu != null) {
-                val entries = PowerUpType.entries
-                pu.active = true
-                pu.type = entries[Random.nextInt(entries.size)]
-                pu.x = x + pipeWidth * 0.5f
-                pu.y = centerY
-                pu.bobPhase = Random.nextFloat() * 6.283f
-            }
-        }
     }
 
     private fun spawnBurst(x: Float, y: Float, color: Int, count: Int) {
@@ -713,8 +545,8 @@ class FlappyEngine(
             val speed = 110f + Random.nextFloat() * 320f
             spawnParticle(
                 x, y,
-                kotlin.math.cos(angle) * speed,
-                kotlin.math.sin(angle) * speed - 80f,
+                cos(angle) * speed,
+                sin(angle) * speed - 80f,
                 0.35f + Random.nextFloat() * 0.25f,
                 5f + Random.nextFloat() * 5f,
                 color
@@ -735,71 +567,18 @@ class FlappyEngine(
         slot.color = color
     }
 
-    private fun spawnPopup(text: String, x: Float, y: Float, color: Int) {
-        val slot = popupPool.firstOrNull { !it.active } ?: return
-        slot.active = true
-        slot.text = text
-        slot.x = x
-        slot.y = y
-        slot.life = 0.85f
-        slot.color = color
-    }
-
-    private fun checkLiveAwards(progress: PlayerProgress, onAwardLive: (AwardDef) -> Unit) {
-        fun unlockIf(id: String, cond: Boolean) {
-            if (cond && !progress.unlockedAwardIds.contains(id) && unlockedDuringRun.add(id)) {
-                GameCatalog.awards.find { it.id == id }?.let {
-                    statusBanner = "MEDAL UNLOCKED: ${it.name.uppercase()}!"
-                    statusBannerTimer = 2.4f
-                    soundEngine.playUnlock()
-                    onAwardLive(it)
-                }
-            }
-        }
-
-        unlockIf("first_point", score >= 1)
-        unlockIf("bronze", score >= 10)
-        unlockIf("silver", score >= 20)
-        unlockIf("gold", score >= 30)
-        unlockIf("platinum", score >= 50)
-        unlockIf("coins10", runCoins >= 10)
-        unlockIf("coins30", progress.totalCoins + runCoins >= 30)
-        unlockIf("sunset", score >= 15)
-        unlockIf("night", score >= 30)
-        unlockIf("pro_ace", difficulty == Difficulty.HARD && score >= 15)
-    }
-
-    private fun buildRunSummary(progress: PlayerProgress, onAwardLive: (AwardDef) -> Unit): RunSummary {
-        checkLiveAwards(progress, onAwardLive)
-        val xp = max(8, score * 4 + runCoins * 2)
-        val isNewBest = score > progress.bestScore && score > 0
-        val medal = FlappyMedal.forScore(score)
-        val newAwards = unlockedDuringRun.mapNotNull { id -> GameCatalog.awards.find { it.id == id } }
+    private fun buildRunSummary(progress: PlayerProgress): RunSummary {
         return RunSummary(
             score = score,
-            coinsEarned = runCoins,
-            xpEarned = xp,
-            medal = medal,
-            isNewBest = isNewBest,
-            newlyUnlockedAwards = newAwards
+            medal = FlappyMedal.forScore(score),
+            isNewBest = score > progress.bestScore && score > 0
         )
     }
 
-    fun snapshotHud(): HudSnapshot {
-        val activePu = HashMap<PowerUpType, Float>(powerTimers.size)
-        for ((k, v) in powerTimers) {
-            if (v > 0f) {
-                activePu[k] = ((v * 10f).toInt().coerceAtLeast(1)) / 10f
-            }
-        }
-        return HudSnapshot(
-            score = score,
-            coinsEarned = runCoins,
-            skyName = currentSky.name,
-            waitingFirstFlap = waitingFirstFlap,
-            isDying = isDying,
-            activePowerUps = activePu,
-            statusBanner = statusBanner
-        )
-    }
+    fun snapshotHud(): HudSnapshot = HudSnapshot(
+        score = score,
+        waitingFirstFlap = waitingFirstFlap,
+        isDying = isDying,
+        skyBanner = skyBanner
+    )
 }

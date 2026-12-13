@@ -20,9 +20,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Zero-jank, background-initialized native Flappy Bird audio & haptic engine using bundled assets
- * (flappy/sfx_wing.wav, sfx_point.wav, sfx_hit.wav, sfx_die.wav, sfx_swooshing.wav,
- * collect.wav, and looping flappy/bgm_mario.mp3) without blocking the UI thread.
+ * Low-latency, background-initialized Flappy Bird audio & haptic engine using
+ * bundled assets (flappy/sfx_wing.wav, sfx_point.wav, sfx_hit.wav, sfx_die.wav,
+ * sfx_swooshing.wav, and looping flappy/bgm_mario.mp3).
  */
 public final class SoundEngine {
 
@@ -43,9 +43,7 @@ public final class SoundEngine {
     private volatile int hitSoundId;
     private volatile int dieSoundId;
     private volatile int swooshSoundId;
-    private volatile int collectSoundId;
     private volatile int clickSoundId;
-    private volatile int unlockSoundId;
     private volatile boolean released = false;
 
     private MediaPlayer bgmPlayer;
@@ -67,7 +65,7 @@ public final class SoundEngine {
                 .build();
 
         this.soundPool = new SoundPool.Builder()
-                .setMaxStreams(8)
+                .setMaxStreams(6)
                 .setAudioAttributes(attrs)
                 .build();
 
@@ -79,7 +77,6 @@ public final class SoundEngine {
 
         this.vibrator = resolveVibrator(appContext);
 
-        // Preload WAV assets and synth cues off the UI thread
         audioExecutor.execute(() -> {
             if (released) return;
             wingSoundId = loadSfxAsset("flappy/sfx_wing.wav");
@@ -87,9 +84,7 @@ public final class SoundEngine {
             hitSoundId = loadSfxAsset("flappy/sfx_hit.wav");
             dieSoundId = loadSfxAsset("flappy/sfx_die.wav");
             swooshSoundId = loadSfxAsset("flappy/sfx_swooshing.wav");
-            collectSoundId = loadSfxAsset("collect.wav");
             clickSoundId = loadSynthSfx("sfx_click.wav", buildClickWav());
-            unlockSoundId = loadSynthSfx("sfx_unlock.wav", buildUnlockWav());
         });
     }
 
@@ -136,7 +131,7 @@ public final class SoundEngine {
                         .build());
                 mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
                 mp.setLooping(true);
-                mp.setVolume(0.26f, 0.26f);
+                mp.setVolume(0.24f, 0.24f);
                 mp.setOnPreparedListener(player -> {
                     synchronized (SoundEngine.this) {
                         bgmPreparing = false;
@@ -201,9 +196,7 @@ public final class SoundEngine {
     private static void safeStart(MediaPlayer mp) {
         if (mp == null) return;
         try {
-            if (!mp.isPlaying()) {
-                mp.start();
-            }
+            if (!mp.isPlaying()) mp.start();
         } catch (IllegalStateException ignored) {
         }
     }
@@ -211,9 +204,7 @@ public final class SoundEngine {
     private static void safePause(MediaPlayer mp) {
         if (mp == null) return;
         try {
-            if (mp.isPlaying()) {
-                mp.pause();
-            }
+            if (mp.isPlaying()) mp.pause();
         } catch (IllegalStateException ignored) {
         }
     }
@@ -245,54 +236,39 @@ public final class SoundEngine {
         syncLoopingAudio();
     }
 
-    private void playPool(int soundId, float vol, float rate, int priority) {
+    private void playPool(int soundId, float vol, int priority) {
         if (released || !soundEnabled || soundId == 0 || !loadedSamples.contains(soundId)) return;
         try {
-            soundPool.play(soundId, vol, vol, priority, 0, rate);
+            soundPool.play(soundId, vol, vol, priority, 0, 1.0f);
         } catch (Exception ignored) {
         }
     }
 
     public void playWing() {
-        playPool(wingSoundId, 0.78f, 1.0f, 2);
+        playPool(wingSoundId, 0.78f, 2);
         if (hapticsEnabled) vibrateAsync(12L);
     }
 
     public void playPoint() {
-        playPool(pointSoundId, 0.85f, 1.0f, 2);
-    }
-
-    public void playCollect() {
-        playPool(collectSoundId, 0.72f, 1.08f, 1);
-        if (hapticsEnabled) vibrateAsync(16L);
-    }
-
-    public void playPowerUp() {
-        playPool(unlockSoundId, 0.80f, 1.10f, 2);
-        if (hapticsEnabled) vibrateAsync(26L);
+        playPool(pointSoundId, 0.85f, 2);
     }
 
     public void playHit() {
-        playPool(hitSoundId, 0.96f, 1.0f, 3);
+        playPool(hitSoundId, 0.96f, 3);
         if (hapticsEnabled) vibrateAsync(145L);
     }
 
     public void playDie() {
-        playPool(dieSoundId, 0.88f, 1.0f, 3);
+        playPool(dieSoundId, 0.88f, 3);
     }
 
     public void playSwoosh() {
-        playPool(swooshSoundId, 0.72f, 1.0f, 1);
-    }
-
-    public void playUnlock() {
-        playPool(unlockSoundId, 0.84f, 1.0f, 2);
-        if (hapticsEnabled) vibrateAsync(35L);
+        playPool(swooshSoundId, 0.72f, 1);
     }
 
     public void playLightTap() {
-        playPool(clickSoundId, 0.48f, 1.0f, 0);
-        if (hapticsEnabled) vibrateAsync(16L);
+        playPool(clickSoundId, 0.48f, 0);
+        if (hapticsEnabled) vibrateAsync(14L);
     }
 
     @SuppressWarnings("deprecation")
@@ -360,25 +336,6 @@ public final class SoundEngine {
             float env = (1f - t) * (1f - t);
             float sample = (float) Math.sin(2.0 * Math.PI * (900f - 450f * t) * i / SAMPLE_RATE) * env;
             out[i] = (short) Math.max(-32767, Math.min(32767, sample * 18000f));
-        }
-        return out;
-    }
-
-    private static short[] buildUnlockWav() {
-        int len = (int) (SAMPLE_RATE * 0.42f);
-        short[] out = new short[len];
-        float[] chord = {523.25f, 659.25f, 783.99f, 1046.50f};
-        for (int i = 0; i < len; i++) {
-            float t = (float) i / len;
-            float env = (t < 0.06f ? t / 0.06f : (1f - (t - 0.06f) / 0.94f));
-            double sum = 0;
-            for (int n = 0; n < chord.length; n++) {
-                float onset = n * 0.08f;
-                if (t >= onset) {
-                    sum += Math.sin(2.0 * Math.PI * chord[n] * (t - onset)) * 0.25;
-                }
-            }
-            out[i] = (short) Math.max(-32767, Math.min(32767, sum * env * 28000f));
         }
         return out;
     }

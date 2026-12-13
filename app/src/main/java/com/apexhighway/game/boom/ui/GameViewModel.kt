@@ -1,6 +1,7 @@
 package com.apexhighway.game.boom.ui
 
 import android.app.Application
+import android.graphics.Bitmap
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,7 +11,6 @@ import com.apexhighway.game.boom.data.GamePreferences
 import com.apexhighway.game.boom.data.PlayerProgress
 import com.apexhighway.game.boom.engine.FlappyEngine
 import com.apexhighway.game.boom.engine.FlappyRenderer
-import com.apexhighway.game.boom.model.BirdSkinSpec
 import com.apexhighway.game.boom.model.Difficulty
 import com.apexhighway.game.boom.model.GameCatalog
 import com.apexhighway.game.boom.model.HudSnapshot
@@ -47,44 +47,28 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _lastSummary = MutableStateFlow<RunSummary?>(null)
     val lastSummary: StateFlow<RunSummary?> = _lastSummary.asStateFlow()
 
-    // Observed strictly inside Canvas DrawScope to avoid Compose tree recompositions at 60 FPS
     val frameTick = mutableLongStateOf(0L)
-
     private var hudAccumulatorSec = 0f
 
     init {
         val current = _progress.value
         soundEngine.setSettings(current.soundEnabled, current.musicEnabled, current.hapticsEnabled)
-        syncEngineConfig(current)
+        engine.applyDifficulty(current.difficulty)
         soundEngine.enterMenu()
 
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
-                assetCache.preloadAll(
-                    getApplication(),
-                    GameCatalog.allSpriteAssetPaths(),
-                    GameCatalog.allGifAssetPaths()
-                )
+                assetCache.preloadAll(getApplication(), GameCatalog.allSpriteAssetPaths())
             }
             _assetsReady.value = true
         }
     }
 
-    private fun syncEngineConfig(p: PlayerProgress) {
-        val skin = GameCatalog.birdSkins.find { it.id == p.selectedSkinId } ?: GameCatalog.birdSkins.first()
-        engine.applyConfig(skin, p.difficulty, p.powerUpsEnabled)
-    }
+    fun getSpriteBitmap(assetPath: String): Bitmap? = assetCache.getBitmap(assetPath)
 
     fun onFrame(dtSec: Float) {
         if (!_assetsReady.value) return
-        val currentProgress = _progress.value
-        val summary = engine.step(dtSec, currentProgress) { award ->
-            val updated = _progress.value.copy(
-                unlockedAwardIds = _progress.value.unlockedAwardIds + award.id
-            )
-            _progress.value = updated
-            prefs.save(updated)
-        }
+        val summary = engine.step(dtSec, _progress.value)
 
         if (summary != null) {
             finalizeRun(summary)
@@ -105,20 +89,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun onFlap() {
         engine.flap()
         if (engine.isPlaying && !engine.isPaused) {
-            _hud.value = engine.snapshotHud()
+            val nextHud = engine.snapshotHud()
+            if (nextHud != _hud.value) {
+                _hud.value = nextHud
+            }
         }
     }
 
     private fun finalizeRun(summary: RunSummary) {
         val prev = _progress.value
-        val newUnlocked = prev.unlockedAwardIds + summary.newlyUnlockedAwards.map { it.id }
         val updated = prev.copy(
             bestScore = max(prev.bestScore, summary.score),
-            totalCoins = prev.totalCoins + summary.coinsEarned,
-            totalXp = prev.totalXp + summary.xpEarned,
-            totalRuns = prev.totalRuns + 1,
-            totalPipesCleared = prev.totalPipesCleared + summary.score,
-            unlockedAwardIds = newUnlocked
+            totalRuns = prev.totalRuns + 1
         )
         _progress.value = updated
         prefs.save(updated)
@@ -130,7 +112,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startRun() {
         soundEngine.playLightTap()
-        syncEngineConfig(_progress.value)
+        engine.applyDifficulty(_progress.value.difficulty)
         engine.startNewRun()
         _hud.value = engine.snapshotHud()
         _lastSummary.value = null
@@ -159,11 +141,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         soundEngine.enterMenu()
     }
 
-    fun navigateTo(dest: ScreenRoute) {
-        soundEngine.playLightTap()
-        _route.value = dest
-    }
-
     fun setDifficulty(difficulty: Difficulty) {
         soundEngine.playLightTap()
         updateProgress(_progress.value.copy(difficulty = difficulty))
@@ -181,43 +158,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         updateProgress(_progress.value.copy(hapticsEnabled = enabled))
     }
 
-    fun setPowerUpsEnabled(enabled: Boolean) {
-        updateProgress(_progress.value.copy(powerUpsEnabled = enabled))
-    }
-
-    fun selectOrBuySkin(skin: BirdSkinSpec): Boolean {
-        val p = _progress.value
-        if (p.unlockedSkinIds.contains(skin.id)) {
-            soundEngine.playLightTap()
-            updateProgress(p.copy(selectedSkinId = skin.id))
-            return true
-        }
-        if (p.totalCoins >= skin.price) {
-            soundEngine.playUnlock()
-            updateProgress(
-                p.copy(
-                    totalCoins = p.totalCoins - skin.price,
-                    unlockedSkinIds = p.unlockedSkinIds + skin.id,
-                    selectedSkinId = skin.id
-                )
-            )
-            return true
-        }
-        return false
-    }
-
-    fun resetProgress() {
+    fun resetBestScore() {
         soundEngine.playLightTap()
-        val fresh = prefs.resetProgress(_progress.value)
+        val fresh = prefs.resetBestScore(_progress.value)
         _progress.value = fresh
-        syncEngineConfig(fresh)
     }
 
     private fun updateProgress(updated: PlayerProgress) {
         _progress.value = updated
         prefs.save(updated)
         soundEngine.setSettings(updated.soundEnabled, updated.musicEnabled, updated.hapticsEnabled)
-        syncEngineConfig(updated)
+        engine.applyDifficulty(updated.difficulty)
     }
 
     fun onAppPause() {
