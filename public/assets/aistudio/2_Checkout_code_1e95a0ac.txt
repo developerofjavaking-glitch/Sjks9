@@ -1,0 +1,73 @@
+﻿2026-12-13T10:29:00.7072128Z ##[group]Run actions/checkout@v4
+2026-12-13T10:29:00.7073294Z with:
+2026-12-13T10:29:00.7074109Z   repository: developerofjavaking-glitch/Sjks9
+2026-12-13T10:29:00.7082054Z   token: ***
+2026-12-13T10:29:00.7082786Z   ssh-strict: true
+2026-12-13T10:29:00.7083523Z   ssh-user: git
+2026-12-13T10:29:00.7084285Z   persist-credentials: true
+2026-12-13T10:29:00.7085203Z   clean: true
+2026-12-13T10:29:00.7085965Z   sparse-checkout-cone-mode: true
+2026-12-13T10:29:00.7086851Z   fetch-depth: 1
+2026-12-13T10:29:00.7087608Z   fetch-tags: false
+2026-12-13T10:29:00.7088368Z   show-progress: true
+2026-12-13T10:29:00.7089133Z   lfs: false
+2026-12-13T10:29:00.7089841Z   submodules: false
+2026-12-13T10:29:00.7090617Z   set-safe-directory: true
+2026-12-13T10:29:00.7091519Z   allow-unsafe-pr-checkout: false
+2026-12-13T10:29:00.7092576Z ##[endgroup]
+2026-12-13T10:29:00.9551951Z Syncing repository: developerofjavaking-glitch/Sjks9
+2026-12-13T10:29:00.9555239Z ##[group]Getting Git version info
+2026-12-13T10:29:00.9556955Z Working directory is '/home/runner/work/Sjks9/Sjks9'
+2026-12-13T10:29:00.9559524Z [command]/usr/bin/git version
+2026-12-13T10:29:00.9560938Z git version 2.56.1
+2026-12-13T10:29:00.9564904Z ##[endgroup]
+2026-12-13T10:29:00.9572331Z Temporarily overriding HOME='/home/runner/work/_temp/fb425e23-b7f8-4791-b85e-6b649ab5cf1d' before making global git config changes
+2026-12-13T10:29:00.9576148Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T10:29:00.9579410Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Sjks9/Sjks9
+2026-12-13T10:29:00.9711972Z Deleting the contents of '/home/runner/work/Sjks9/Sjks9'
+2026-12-13T10:29:00.9716007Z ##[group]Initializing the repository
+2026-12-13T10:29:00.9718111Z [command]/usr/bin/git init /home/runner/work/Sjks9/Sjks9
+2026-12-13T10:29:00.9720256Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T10:29:00.9722633Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T10:29:00.9725325Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T10:29:00.9727249Z hint: call:
+2026-12-13T10:29:00.9728396Z hint:
+2026-12-13T10:29:00.9729938Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T10:29:00.9731531Z hint:
+2026-12-13T10:29:00.9733025Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T10:29:00.9735470Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T10:29:00.9737384Z hint:
+2026-12-13T10:29:00.9738510Z hint: 	git branch -m <name>
+2026-12-13T10:29:00.9739797Z hint:
+2026-12-13T10:29:00.9741424Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T10:29:00.9743896Z Initialized empty Git repository in /home/runner/work/Sjks9/Sjks9/.git/
+2026-12-13T10:29:00.9747918Z [command]/usr/bin/git remote add origin https://github.com/developerofjavaking-glitch/Sjks9
+2026-12-13T10:29:00.9769162Z ##[endgroup]
+2026-12-13T10:29:00.9771710Z ##[group]Disabling automatic garbage collection
+2026-12-13T10:29:00.9773349Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T10:29:00.9801573Z ##[endgroup]
+2026-12-13T10:29:00.9803368Z ##[group]Setting up auth
+2026-12-13T10:29:00.9807363Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T10:29:00.9847366Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T10:29:01.0304801Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T10:29:01.0336726Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T10:29:01.0573381Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T10:29:01.0604050Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T10:29:01.0838022Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T10:29:01.0975116Z ##[endgroup]
+2026-12-13T10:29:01.0977033Z ##[group]Fetching the repository
+2026-12-13T10:29:01.0983265Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +5b71edd2cd6c8a315d92709ec28ede282cd57d4f:refs/remotes/origin/main
+2026-12-13T10:29:02.3529075Z From https://github.com/developerofjavaking-glitch/Sjks9
+2026-12-13T10:29:02.3529907Z  * [new ref]         5b71edd2cd6c8a315d92709ec28ede282cd57d4f -> origin/main
+2026-12-13T10:29:02.3532362Z ##[endgroup]
+2026-12-13T10:29:02.3532887Z ##[group]Determining the checkout info
+2026-12-13T10:29:02.3535235Z ##[endgroup]
+2026-12-13T10:29:02.3541349Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T10:29:02.3584974Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T10:29:02.3757067Z ##[group]Checking out the ref
+2026-12-13T10:29:02.3761125Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-13T10:29:02.4285302Z Switched to a new branch 'main'
+2026-12-13T10:29:02.4294452Z branch 'main' set up to track 'origin/main'.
+2026-12-13T10:29:02.4298139Z ##[endgroup]
+2026-12-13T10:29:02.4346236Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T10:29:02.4370187Z 5b71edd2cd6c8a315d92709ec28ede282cd57d4f
