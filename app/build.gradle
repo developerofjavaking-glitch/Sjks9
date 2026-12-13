@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace 'com.apexhighway.game.boom'
+    namespace 'com.tictac.toe.boomdevboomdev'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.apexhighway.game.boom"
+        applicationId "com.tictac.toe.boomdevboomdev"
         minSdk 21
         targetSdk 34
         versionCode 1
-        versionName "2.0.0"
+        versionName "1.0.0"
     }
 
     signingConfigs {
@@ -51,9 +51,8 @@ android {
         jvmTarget = '17'
     }
 
-    // Game media is already compressed; storing it raw keeps loading fast.
     androidResources {
-        noCompress 'mp3', 'wav', 'png', 'jpg', 'gif', 'svg'
+        noCompress 'wav'
     }
 }
 

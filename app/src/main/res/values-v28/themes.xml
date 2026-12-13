@@ -1,11 +1,9 @@
 <resources>
-    <style name="Theme.ApexHighway" parent="Theme.AppCompat.NoActionBar">
+    <style name="Theme.TicTacToe" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/game_bg</item>
         <item name="android:statusBarColor">@color/game_bg</item>
         <item name="android:navigationBarColor">@color/game_bg</item>
-        <item name="android:windowFullscreen">true</item>
         <item name="android:windowNoTitle">true</item>
-        <!-- Draw into the notch / camera cutout; the game reads env(safe-area-inset-*). -->
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 </resources>

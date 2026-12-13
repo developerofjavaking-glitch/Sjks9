@@ -1,92 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-label="Flappy Bird Native Android Architecture Diagram">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 360" width="1100" height="360" role="img" aria-label="Tic Tac Toe Clean MVVM Architecture">
   <defs>
-    <linearGradient id="bgPanel" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#070B14" />
-      <stop offset="100%" stop-color="#0F172A" />
+    <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#17233B" />
     </linearGradient>
-    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22D3EE" />
-    </marker>
-    <marker id="arrowGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#FACC15" />
-    </marker>
-    <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981" />
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8" />
     </marker>
   </defs>
 
-  <rect width="960" height="440" rx="16" fill="url(#bgPanel)" stroke="#1E293B" stroke-width="2" />
-  <text x="32" y="40" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="20" font-weight="700">
-    Native Android MVVM &amp; 60+ FPS Canvas Architecture
-  </text>
-  <text x="32" y="62" fill="#94A3B8" font-family="monospace" font-size="12">
-    Zero-allocation game loop · VSync withFrameNanos · Off-thread bitmap &amp; audio loading
+  <rect width="1100" height="360" rx="20" fill="url(#archBg)" stroke="#33476E" stroke-width="2" />
+  <text x="550" y="42" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="20" font-weight="700">
+    Native Android MVVM Architecture (com.tictac.toe.boomdevboomdev)
   </text>
 
-  <!-- UI / Compose Layer -->
-  <g transform="translate(32,88)">
-    <rect width="260" height="146" rx="12" fill="#111C33" stroke="#22D3EE" stroke-width="1.8" />
-    <text x="16" y="28" fill="#22D3EE" font-family="monospace" font-size="13" font-weight="700">UI LAYER (JETPACK COMPOSE)</text>
-    <text x="16" y="54" fill="#F8FAFC" font-family="monospace" font-size="12" font-weight="700">MainActivity.kt</text>
-    <text x="16" y="72" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11">VSync withFrameNanos + Canvas host</text>
-    <text x="16" y="96" fill="#F8FAFC" font-family="monospace" font-size="12" font-weight="700">HomeScreen.kt</text>
-    <text x="16" y="114" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11">Difficulty selector, audio quick-toggles</text>
-    <text x="16" y="134" fill="#F8FAFC" font-family="monospace" font-size="12" font-weight="700">GameOverlayScreens.kt</text>
+  <!-- UI Layer -->
+  <g transform="translate(50, 90)">
+    <rect width="230" height="190" rx="16" fill="#18243E" stroke="#EF476F" stroke-width="2" />
+    <text x="115" y="34" text-anchor="middle" fill="#EF476F" font-family="system-ui, sans-serif" font-size="14" font-weight="700">JETPACK COMPOSE UI</text>
+    <text x="115" y="68" text-anchor="middle" fill="#F8FAFC" font-family="monospace" font-size="13">MainActivity.kt</text>
+    <text x="115" y="96" text-anchor="middle" fill="#CBD5E1" font-family="monospace" font-size="12">TicTacToeScreen.kt</text>
+    <text x="115" y="122" text-anchor="middle" fill="#CBD5E1" font-family="monospace" font-size="12">GameBoard.kt (Canvas)</text>
+    <text x="115" y="148" text-anchor="middle" fill="#CBD5E1" font-family="monospace" font-size="12">ScoreAndControls.kt</text>
+    <text x="115" y="174" text-anchor="middle" fill="#CBD5E1" font-family="monospace" font-size="12">GameModals.kt</text>
   </g>
 
-  <!-- ViewModel / State Layer -->
-  <g transform="translate(350,88)">
-    <rect width="260" height="146" rx="12" fill="#111C33" stroke="#FACC15" stroke-width="1.8" />
-    <text x="16" y="28" fill="#FACC15" font-family="monospace" font-size="13" font-weight="700">STATE &amp; COORDINATION</text>
-    <text x="16" y="56" fill="#F8FAFC" font-family="monospace" font-size="12" font-weight="700">GameViewModel.kt</text>
-    <text x="16" y="76" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11">StateFlow&lt;ScreenRoute / HudSnapshot&gt;</text>
-    <text x="16" y="94" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11">Diff-checked HUD emissions (0Hz idle)</text>
-    <text x="16" y="114" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11">frameTick triggers Canvas-only redraws</text>
-    <text x="16" y="134" fill="#FDE047" font-family="monospace" font-size="11">GameModels.kt · Difficulty · Medals</text>
+  <!-- ViewModel -->
+  <g transform="translate(360, 110)">
+    <rect width="240" height="150" rx="16" fill="#18243E" stroke="#FFB703" stroke-width="2" />
+    <text x="120" y="34" text-anchor="middle" fill="#FFB703" font-family="system-ui, sans-serif" font-size="14" font-weight="700">STATE &amp; COROUTINES</text>
+    <text x="120" y="70" text-anchor="middle" fill="#F8FAFC" font-family="monospace" font-size="14">GameViewModel.kt</text>
+    <text x="120" y="100" text-anchor="middle" fill="#CBD5E1" font-family="monospace" font-size="12">StateFlow&lt;GameUiState&gt;</text>
+    <text x="120" y="126" text-anchor="middle" fill="#CBD5E1" font-family="monospace" font-size="12">Blitz Timer + Undo + Hint</text>
   </g>
 
-  <!-- Persistence & Assets Layer -->
-  <g transform="translate(668,88)">
-    <rect width="260" height="146" rx="12" fill="#111C33" stroke="#10B981" stroke-width="1.8" />
-    <text x="16" y="28" fill="#10B981" font-family="monospace" font-size="13" font-weight="700">DATA &amp; OFF-THREAD I/O</text>
-    <text x="16" y="56" fill="#F8FAFC" font-family="monospace" font-size="12" font-weight="700">GameAssetCache.java</text>
-    <text x="16" y="74" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11">Preloads ARGB_8888 PNG sprites on IO</text>
-    <text x="16" y="98" fill="#F8FAFC" font-family="monospace" font-size="12" font-weight="700">GamePreferences.kt</text>
-    <text x="16" y="116" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11">SharedPreferences bestScore &amp; audio</text>
-    <text x="16" y="134" fill="#6EE7B7" font-family="monospace" font-size="11">flappy_bird_native_v1</text>
+  <!-- Engine / Audio / Prefs -->
+  <g transform="translate(690, 68)">
+    <rect width="360" height="72" rx="14" fill="#18243E" stroke="#38BDF8" stroke-width="2" />
+    <text x="180" y="28" text-anchor="middle" fill="#38BDF8" font-family="monospace" font-size="14" font-weight="700">TicTacToeEngine.kt</text>
+    <text x="180" y="52" text-anchor="middle" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Alpha-Beta Minimax • 3x3 / 4x4 / 5x5 • Infinity Queue</text>
   </g>
 
-  <!-- Simulation Engine -->
-  <g transform="translate(110,276)">
-    <rect width="340" height="132" rx="12" fill="#161E31" stroke="#FACC15" stroke-width="1.8" />
-    <text x="18" y="28" fill="#FACC15" font-family="monospace" font-size="13" font-weight="700">GAME PHYSICS (FlappyEngine.kt)</text>
-    <text x="18" y="52" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11.5">• Pre-allocated pools: 12 pipes, 64 particles, 6 clouds</text>
-    <text x="18" y="72" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11.5">• Impulse -0.58·groundY, Gravity 2.25·groundY, 0.25 gap</text>
-    <text x="18" y="92" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11.5">• Swept rounded-ellipse pipe collision &amp; attract AI</text>
-    <text x="18" y="112" fill="#94A3B8" font-family="monospace" font-size="11">Daylight -&gt; Golden Sunset (15+) -&gt; Starlit Night (30+)</text>
+  <g transform="translate(690, 158)">
+    <rect width="360" height="72" rx="14" fill="#18243E" stroke="#34D399" stroke-width="2" />
+    <text x="180" y="28" text-anchor="middle" fill="#34D399" font-family="monospace" font-size="14" font-weight="700">TicTacToeSoundEngine.kt</text>
+    <text x="180" y="52" text-anchor="middle" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">SoundPool 10 WAVs • Worker Thread • Haptic Pulses</text>
   </g>
 
-  <!-- Renderer & Audio -->
-  <g transform="translate(510,276)">
-    <rect width="340" height="132" rx="12" fill="#161E31" stroke="#22D3EE" stroke-width="1.8" />
-    <text x="18" y="28" fill="#22D3EE" font-family="monospace" font-size="13" font-weight="700">CANVAS &amp; AUDIO PIPELINE</text>
-    <text x="18" y="54" fill="#F8FAFC" font-family="monospace" font-size="12" font-weight="700">FlappyRenderer.kt</text>
-    <text x="18" y="72" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11.5">7-pass GPU Canvas (sky, stars, clouds, pipes, ground, bird)</text>
-    <text x="18" y="96" fill="#F8FAFC" font-family="monospace" font-size="12" font-weight="700">SoundEngine.java</text>
-    <text x="18" y="114" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11.5">Worker thread SoundPool SFX + async MediaPlayer BGM</text>
+  <g transform="translate(690, 248)">
+    <rect width="360" height="72" rx="14" fill="#18243E" stroke="#A78BFA" stroke-width="2" />
+    <text x="180" y="28" text-anchor="middle" fill="#A78BFA" font-family="monospace" font-size="14" font-weight="700">TicTacToePreferences.kt</text>
+    <text x="180" y="52" text-anchor="middle" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Settings • 4 Themes • Career Stats • Match History</text>
   </g>
 
-  <!-- Animated Data Flow Connectors -->
-  <path d="M 292,161 L 348,161" stroke="#22D3EE" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrowCyan)">
-    <animate attributeName="stroke-dashoffset" values="20;0" dur="1.2s" repeatCount="indefinite" />
-  </path>
-  <path d="M 610,161 L 666,161" stroke="#10B981" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrowEmerald)">
-    <animate attributeName="stroke-dashoffset" values="20;0" dur="1.2s" repeatCount="indefinite" />
-  </path>
-  <path d="M 430,234 L 310,274" stroke="#FACC15" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrowGold)">
-    <animate attributeName="stroke-dashoffset" values="20;0" dur="1.2s" repeatCount="indefinite" />
-  </path>
-  <path d="M 450,342 L 508,342" stroke="#22D3EE" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrowCyan)">
-    <animate attributeName="stroke-dashoffset" values="20;0" dur="1.2s" repeatCount="indefinite" />
-  </path>
+  <!-- Arrows -->
+  <line x1="280" y1="185" x2="356" y2="185" stroke="#38BDF8" stroke-width="2.5" marker-end="url(#arrow)" stroke-dasharray="6 4">
+    <animate attributeName="stroke-dashoffset" from="20" to="0" dur="1.2s" repeatCount="indefinite" />
+  </line>
+  <line x1="600" y1="155" x2="686" y2="104" stroke="#38BDF8" stroke-width="2.2" marker-end="url(#arrow)" />
+  <line x1="600" y1="185" x2="686" y2="194" stroke="#34D399" stroke-width="2.2" marker-end="url(#arrow)" />
+  <line x1="600" y1="215" x2="686" y2="284" stroke="#A78BFA" stroke-width="2.2" marker-end="url(#arrow)" />
 </svg>

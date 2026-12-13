@@ -1,123 +1,108 @@
 <div align="center">
 
-<img src="docs/flappy-header.svg" alt="Flappy Bird Native Android Animated Header" width="100%" />
+<img src="docs/tictactoe-header.svg" alt="Tic Tac Toe Native Android Animated Header" width="100%" />
 
 <br /><br />
 
-<img src="app/src/main/assets/flappy/flappybird.gif" alt="Animated Flappy Bird Sprite" width="76" />
+<img src="docs/icon-classic.png" alt="Tic Tac Toe Classic App Icon" width="96" />
 
-# Flappy Bird (Native Android)
+# Tic Tac Toe (Native Android)
 
-**A pure, 60+ FPS offline Flappy Bird arcade game built natively with Kotlin, Java, Jetpack Compose, and a hardware-accelerated Android Canvas — zero WebView, zero bloat, and zero frame-drop lag.**
+**A modern, tactile, 100% offline Tic Tac Toe arena built natively with Kotlin, Jetpack Compose, Material Design 3, and a custom SoundPool WAV audio engine.**
 
 [![Platform](https://img.shields.io/badge/Platform-Android%205.0%2B%20(API%2021%2B)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](app/build.gradle)
-[![UI](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](app/src/main/java/com/apexhighway/game/boom/MainActivity.kt)
-[![Engine](https://img.shields.io/badge/Renderer-60%2B%20FPS%20Canvas-FACC15?style=for-the-badge)](app/src/main/java/com/apexhighway/game/boom/engine/FlappyRenderer.kt)
+[![UI](https://img.shields.io/badge/UI-Jetpack%20Compose%20M3-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](app/src/main/java/com/tictac/toe/boomdevboomdev/MainActivity.kt)
+[![Package](https://img.shields.io/badge/Package-com.tictac.toe.boomdevboomdev-EF476F?style=for-the-badge)](app/build.gradle)
 [![Offline](https://img.shields.io/badge/Mode-100%25%20Offline-10B981?style=for-the-badge)](#features)
-[![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-FFB703?style=for-the-badge)](LICENSE)
 
 </div>
 
 ---
 
-## Visual Preview (JPG · Animated GIF · SVG)
+## Visual Preview (SVG · PNG · Animated GIF)
 
 <div align="center">
 
-### Gameplay Showcase (`docs/flappy-banner.jpg`)
-<img src="docs/flappy-banner.jpg" alt="Flappy Bird Gameplay Banner" width="100%" />
+### Tabletop Showcase (`docs/tictactoe-banner.png`)
+<img src="docs/tictactoe-banner.png" alt="Tic Tac Toe Tabletop Banner" width="100%" />
 
 <br /><br />
 
-### Live Flight Loop (`docs/flappy-demo.gif`) & App Icon (`ic_launcher_art.png`)
+### Live Match Preview (GIF) & Classic Adaptive Icon (PNG)
 
-| Live Gameplay Preview (GIF) | Animated Bird Wing Cycle (GIF) | Adaptive Launcher Icon (PNG) |
-| :---: | :---: | :---: |
-| <img src="docs/flappy-demo.gif" alt="Flappy Bird Animated Gameplay Preview" width="220" /> | <img src="app/src/main/assets/flappy/flappybird.gif" alt="Flappy Bird Flap GIF" width="96" /> | <img src="app/src/main/res/drawable-nodpi/ic_launcher_art.png" alt="Flappy Bird Launcher Icon" width="96" /> |
+| Animated Gameplay Loop (`docs/tictactoe-demo.gif`) | Classic Launcher Icon (`docs/icon-classic.png`) |
+| :---: | :---: |
+| <img src="docs/tictactoe-demo.gif" alt="Tic Tac Toe Animated Gameplay GIF" width="240" /> | <img src="docs/icon-classic.png" alt="Tic Tac Toe Classic Launcher Icon" width="136" /> |
 
 </div>
 
 ---
 
-## Features & Physics Calibration
+## Features
 
-Calibrated directly to the reference `flappy-bird-master` 60 Hz simulation using frame-independent `dt` integration (`withFrameNanos`):
-
-- **Zero-Latency Tap Input** — Fullscreen pointer detector (`awaitFirstDown(requireUnconsumed = true)`) layered beneath interactive HUD controls so tapping **Pause** never triggers an accidental wing flap.
-- **Crisp Arcade Physics** — Upward tap impulse (`-0.58 * groundY * sqrt(gravityMult)`), smooth gravity (`2.25 * groundY * gravityMult`), velocity-coupled pitch tilt (`-25°` upward snap to `+76°` dive), and bounded consecutive pipe heights.
-- **Forgiving Rounded Hitbox Collision** — Swept ellipse-vs-AABB intersection (`rx = 0.34 * birdWidth`, `ry = 0.35 * birdHeight`) prevents unfair transparent-pixel hits, followed by a white impact flash, screen shake, and dying ground tumble.
-- **3 Difficulty Modes**:
-  - **Chill** (`WIDE GAP`): `0.88x` scroll speed, `29.0%` opening gap, `0.90x` gravity.
-  - **Classic** (`ARCADE`): `1.00x` scroll speed, `25.0%` (`1/4` height) classic gap, smooth gentle pipe oscillation at `20+` points.
-  - **Pro** (`TIGHT • MOVING`): `1.15x` scroll speed, `21.2%` gap, `1.08x` gravity, and moving pipe gaps after pipe `4`.
-- **Dynamic Day-to-Night Sky Cycle** — Automatically transitions from **Daylight Sky** (`0–14`) to **Golden Sunset** (`15–29`) and **Starlit Night** with twinkling stars (`30+`).
-- **Classic Scorecard & Medals** — Earns **Bronze (`10+`)**, **Silver (`20+`)**, **Gold (`30+`)**, and **Platinum (`50+`)** medals with persistent **Best Score** tracking.
-- **Lag-Free Background Audio** — All WAV cues (`sfx_wing.wav`, `sfx_point.wav`, `sfx_hit.wav`, `sfx_die.wav`, `sfx_swooshing.wav`), `bgm_mario.mp3` (`MediaPlayer.prepareAsync()`), and crash haptics run on a dedicated daemon worker thread (`FlappyAudioWorker`).
-
----
-
-## Bundled Game Sprites & Audio
-
-<div align="center">
-
-| Asset | Preview | Role |
-| :--- | :---: | :--- |
-| **Bird Flap Frames** (`flappybird0..3.png`) | <img src="app/src/main/assets/flappy/flappybird0.png" width="44" /> <img src="app/src/main/assets/flappy/flappybird1.png" width="44" /> <img src="app/src/main/assets/flappy/flappybird2.png" width="44" /> <img src="app/src/main/assets/flappy/flappybird3.png" width="44" /> | 4-frame wing flap animation (`17:12` ratio) |
-| **Sky Backdrop** (`flappybirdbg.png`) | <img src="app/src/main/assets/flappy/flappybirdbg.png" width="54" /> | Seamless horizontal parallax city skyline |
-| **Top & Bottom Pipes** (`toppipe.png` / `bottompipe.png`) | <img src="app/src/main/assets/flappy/toppipe.png" height="72" /> <img src="app/src/main/assets/flappy/bottompipe.png" height="72" /> | Paired green pipe obstacles (`1:8` aspect ratio) |
-
-</div>
-
-Audio files in `app/src/main/assets/flappy/`: `sfx_wing.wav`, `sfx_point.wav`, `sfx_hit.wav`, `sfx_die.wav`, `sfx_swooshing.wav`, and `bgm_mario.mp3`.
+- **Two Game Modes**:
+  - **vs AI** — Play as `X` or `O` (tap **Be X / Be O** anytime) against 4 distinct AI levels: **Casual**, **Tactician**, **Grandmaster** (Alpha-Beta Minimax), and **Adaptive** (scales dynamically with your win streak).
+  - **2 Players (Pass & Play)** — Local multiplayer with customizable player names and automatic alternating first-turn rotation.
+- **Infinity 3-Piece Mode**:
+  - Each player keeps at most 3 marks on the `3×3` board. Placing a 4th mark automatically removes your oldest mark (highlighted with a pulsing **FADING** badge), eliminating stalemates forever!
+- **Expanded Grid Variants**:
+  - Switch seamlessly between **3×3 Classic** (3-in-a-row), **4×4** (4-in-a-row), and **5×5** (4-in-a-row) tactical grids.
+- **Blitz Turn Timer**:
+  - Optional **Off**, **5s**, or **10s** per-turn countdown timer displayed directly on the active player's scoreboard card.
+- **Smart Hint & Full Undo**:
+  - **Hint** computes the strongest tactical move with Minimax and highlights the recommended cell.
+  - **Undo** cleanly reverses moves — including restoring vanished marks in Infinity mode.
+- **4 Hand-Crafted Board Themes**:
+  - Switch live between **Classic Slate**, **Warm Ivory**, **Midnight Neon**, and **Walnut Club**, paired with bundled **Outfit**, **Plus Jakarta Sans**, and **JetBrains Mono** fonts.
+- **Custom Synthesized WAV Sound Effects & Haptics**:
+  - 10 bespoke PCM WAV audio cues (`sfx_place_x.wav`, `sfx_place_o.wav`, `sfx_win.wav`, `sfx_lose.wav`, `sfx_draw.wav`, `sfx_vanish.wav`, `sfx_undo.wav`, `sfx_hint.wav`, `sfx_tap.wav`, `sfx_new_round.wav`) played via `SoundPool` on a dedicated daemon worker thread.
+- **Career Stats & Match History**:
+  - Persistent win/loss/draw records, AI record, best win streak, and the last 15 matches saved locally via `SharedPreferences`.
 
 ---
 
 ## Architecture Diagram (Animated SVG)
 
 <div align="center">
-<img src="docs/architecture.svg" alt="Flappy Bird Native Android MVVM and Canvas Architecture" width="100%" />
+<img src="docs/architecture.svg" alt="Tic Tac Toe MVVM Architecture Diagram" width="100%" />
 </div>
 
 ---
 
-## Application Structure
+## Project Structure
 
 ```text
 .
 ├── app/
-│   ├── build.gradle                                         # AGP 8 / SDK 34 / Compose BOM (zero bloat libs)
+│   ├── build.gradle                                              # Namespace & applicationId: com.tictac.toe.boomdevboomdev
 │   └── src/main/
-│       ├── AndroidManifest.xml                              # Portrait lock, hardwareAccelerated=true, VIBRATE
-│       ├── assets/flappy/                                   # 8 PNG/GIF sprites + 6 WAV/MP3 audio assets
-│       ├── java/com/apexhighway/game/boom/
-│       │   ├── MainActivity.kt                              # Edge-to-edge Compose host & VSync frame loop
-│       │   ├── assets/
-│       │   │   └── GameAssetCache.java                      # Off-thread ARGB_8888 sprite pre-decoder
-│       │   ├── audio/
-│       │   │   └── SoundEngine.java                         # Worker-thread SoundPool, async MediaPlayer, haptics
-│       │   ├── data/
-│       │   │   └── GamePreferences.kt                       # SharedPreferences store (flappy_bird_native_v1)
-│       │   ├── engine/
-│       │   │   ├── FlappyEngine.kt                          # Zero-allocation physics, object pools & AI attract
-│       │   │   └── FlappyRenderer.kt                        # 7-pass GPU Canvas renderer
-│       │   ├── model/
-│       │   │   └── GameModels.kt                            # Domain enums, HUD/Summary models & sprite catalog
+│       ├── AndroidManifest.xml                                   # Adaptive orientation, VIBRATE permission
+│       ├── assets/audio/                                         # 10 custom PCM WAV sound effects
+│       ├── java/com/tictac/toe/boomdevboomdev/
+│       │   ├── MainActivity.kt                                   # Edge-to-edge Compose host
+│       │   ├── audio/TicTacToeSoundEngine.kt                     # SoundPool WAV playback & haptics
+│       │   ├── data/TicTacToePreferences.kt                      # Settings, themes, stats & match history
+│       │   ├── engine/TicTacToeEngine.kt                         # Classic, Infinity, 3x3/4x4/5x5 & Minimax AI
+│       │   ├── model/GameModels.kt                               # Immutable domain & UI state models
 │       │   └── ui/
-│       │       ├── GameViewModel.kt                         # StateFlow state holder & diff-checked HUD loop
-│       │       ├── components/MotorsportComponents.kt       # chamferShape, ApexPanel, RacingStripeBar
-│       │       ├── screens/HomeScreen.kt                    # Title card, Best Score, difficulty & quick audio
-│       │       ├── screens/GameOverlayScreens.kt            # GameHudOverlay, PauseOverlay, GameOverOverlay
-│       │       └── theme/Theme.kt                           # M3 dark ColorScheme, bundled TTF Typography
+│       │       ├── GameViewModel.kt                              # StateFlow controller, AI loop, blitz timer
+│       │       ├── components/GameBoard.kt                       # Animated Canvas X/O strokes & win strike
+│       │       ├── components/ScoreAndControls.kt                # Top bar, scoreboard, mode chips & actions
+│       │       ├── screens/TicTacToeScreen.kt                    # Adaptive portrait/landscape game layout
+│       │       ├── screens/GameModals.kt                         # Stats, Settings & How-to-Play sheets
+│       │       └── theme/Theme.kt                                # 4 M3 color palettes & bundled TTF typography
 │       └── res/
-│           ├── drawable/ & drawable-nodpi/                  # Adaptive launcher icon foreground/background
-│           ├── font/                                        # chakra_petch.ttf, rajdhani.ttf, plus_jakarta_sans.ttf
-│           ├── mipmap-*/                                    # Legacy + round launcher icons (mdpi..xxxhdpi)
-│           └── values/                                      # strings.xml ("Flappy Bird"), colors.xml, themes.xml
+│           ├── drawable/                                         # Classic adaptive icon & showcase banner
+│           ├── font/                                             # outfit.ttf, plus_jakarta_sans.ttf, jetbrains_mono.ttf
+│           ├── mipmap-*/                                         # Classic square & round launcher icons (mdpi..xxxhdpi)
+│           └── values/                                           # strings.xml ("Tic Tac Toe"), colors.xml, themes.xml
 ├── docs/
-│   ├── flappy-header.svg                                    # Animated vector title banner
-│   ├── flappy-banner.jpg                                    # Wide gameplay hero banner JPG
-│   ├── flappy-demo.gif                                      # 24-frame animated gameplay GIF
-│   └── architecture.svg                                     # Animated system architecture diagram
+│   ├── tictactoe-header.svg                                      # Animated SVG title banner
+│   ├── tictactoe-banner.png                                      # Showcase PNG banner
+│   ├── tictactoe-demo.gif                                        # Animated gameplay GIF
+│   ├── icon-classic.png                                          # Classic app icon PNG preview
+│   └── architecture.svg                                          # Animated MVVM architecture SVG
 ├── build.gradle
 ├── settings.gradle
 ├── gradle.properties
@@ -128,79 +113,16 @@ Audio files in `app/src/main/assets/flappy/`: `sfx_wing.wav`, `sfx_point.wav`, `
 
 ---
 
-## Code Models & Data Architecture
-
-### 1. Domain Models (`GameModels.kt`)
-
-| Type | Kind | Fields / Values | Purpose |
-| :--- | :--- | :--- | :--- |
-| `ScreenRoute` | `enum` | `HOME`, `PLAYING`, `PAUSED`, `GAME_OVER` | State machine driving top-level Compose screen overlays |
-| `Difficulty` | `enum` | `EASY` (`Chill`), `NORMAL` (`Classic`), `HARD` (`Pro`) | Controls `speedMult`, `gapRatio`, and `gravityMult` |
-| `FlappyMedal` | `enum` | `NONE` (`<10`), `BRONZE` (`10+`), `SILVER` (`20+`), `GOLD` (`30+`), `PLATINUM` (`50+`) | Classic scorecard medal resolved via `forScore(score)` |
-| `SkyStage` | `data class` | `name: String`, `tintColor: Int`, `showStars: Boolean` | Sky tint & starfield phases (`Daylight`, `Sunset`, `Starlit Night`) |
-| `HudSnapshot` | `data class` | `score`, `waitingFirstFlap`, `isDying`, `skyBanner` | Diff-checked UI state preventing unnecessary Compose recompositions |
-| `RunSummary` | `data class` | `score: Int`, `medal: FlappyMedal`, `isNewBest: Boolean` | Final scorecard payload emitted when a run finishes |
-| `GameCatalog` | `object` | `birdFrames`, `skyStages`, `allSpriteAssetPaths()` | Central registry for sprites and sky transitions |
-
-### 2. Persistence Model (`GamePreferences.kt`)
-
-`PlayerProgress` is persisted synchronously/asynchronously via `SharedPreferences` (`"flappy_bird_native_v1"`):
-
-```kotlin
-data class PlayerProgress(
-    val bestScore: Int = 0,
-    val totalRuns: Int = 0,
-    val difficulty: Difficulty = Difficulty.NORMAL,
-    val soundEnabled: Boolean = true,
-    val musicEnabled: Boolean = true,
-    val hapticsEnabled: Boolean = true
-)
-```
-
-### 3. Simulation Engine & Object Pools (`FlappyEngine.kt`)
-
-To guarantee **zero GC pauses** during gameplay, `FlappyEngine` pre-allocates fixed object arrays at initialization:
-
-| Pool | Capacity | Pooled Class | Attributes Tracked |
-| :--- | :---: | :--- | :--- |
-| `pipePool` | `12` | `PipePair` | `active`, `x`, `baseGapCenterY`, `gapCenterY`, `gapHeight`, `oscAmp`, `oscPhase`, `oscSpeed`, `passed` |
-| `particlePool` | `64` | `Particle` | `active`, `x`, `y`, `vx`, `vy`, `life`, `maxLife`, `size`, `color` |
-| `cloudPool` | `6` | `CloudProp` | `x`, `y`, `scale`, `speedMult` |
-| `starPool` | `36` | `StarDot` | `xNorm`, `yNorm`, `size`, `phase` |
-
-**Lifecycle States Inside `FlappyEngine`**:
-1. **Attract Mode (`!isPlaying`)**: Gentle AI pilot automatically steers the bird through scrolling pipes behind `HomeScreen`.
-2. **Ready Hover (`isPlaying && waitingFirstFlap`)**: Bird bobs sinusoidally until the player's first screen tap, which spawns the first pipe and applies the opening flap impulse.
-3. **Active Flight (`isPlaying && !waitingFirstFlap && !isDying`)**: Executes gravity integration, ceiling clamp, pipe movement/oscillation, point detection, and swept ellipse collision.
-4. **Dying Tumble (`isDying`)**: Plays impact flash + `sfx_hit.wav` + `sfx_die.wav` and rotates the bird nose-down to `90°` until reaching `groundY`, then returns `RunSummary`.
-
-### 4. Rendering & Audio Pipeline
-
-- **`FlappyRenderer.kt`**: Draws in 7 deterministic passes (`flappybirdbg.png` parallax -> dusk/night sky tint & twinkling stars -> drifting clouds -> `toppipe.png` & `bottompipe.png` -> scrolling striped ground -> feather particles -> rotated 4-frame bird sprite -> crash flash) with zero object allocations inside `draw()`.
-- **`GameViewModel.kt`**: Holds `StateFlow` UI states (`assetsReady`, `progress`, `route`, `hud`, `lastSummary`) and increments `frameTick` (`mutableLongStateOf`) read strictly inside `Canvas {}` so the Compose tree never recomposes at 60 FPS.
-- **`SoundEngine.java`**: Uses `ExecutorService` (`FlappyAudioWorker`) for `SoundPool` WAV preloading, `MediaPlayer.prepareAsync()` for looping `bgm_mario.mp3`, and off-thread `Vibrator` pulses.
-
----
-
-## App Configuration & Building
-
-| Property | Value |
-| :--- | :--- |
-| **App Name** | `Flappy Bird` |
-| **Package Name (`applicationId`)** | `com.apexhighway.game.boom` |
-| **Minimum SDK** | Android 5.0 (API 21) |
-| **Target / Compile SDK** | Android 14 (API 34) |
-| **Main Entry Activity** | `app/src/main/java/com/apexhighway/game/boom/MainActivity.kt` |
+## Building
 
 ```bash
-# Build debug APK
 ./gradlew assembleDebug
 ```
 
-Output path: `app/build/outputs/apk/debug/app-debug.apk`
+Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`
 
 ---
 
 ## License
 
-Licensed under the **MIT License** — see [LICENSE](LICENSE) for full details.
+Licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
