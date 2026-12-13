@@ -90,9 +90,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             finalizeRun(summary)
         } else if (engine.isPlaying && !engine.isPaused) {
             hudAccumulatorSec += dtSec
-            if (hudAccumulatorSec >= 0.05f) {
+            if (hudAccumulatorSec >= 0.08f) {
                 hudAccumulatorSec = 0f
-                _hud.value = engine.snapshotHud()
+                val nextHud = engine.snapshotHud()
+                if (nextHud != _hud.value) {
+                    _hud.value = nextHud
+                }
             }
         }
 

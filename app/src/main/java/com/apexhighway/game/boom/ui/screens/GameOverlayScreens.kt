@@ -48,7 +48,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -76,15 +78,22 @@ fun GameHudOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .testTag("flap_touch_area")
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    onFlap()
-                }
-            }
             .systemBarsPadding()
     ) {
+        // Dedicated fullscreen flap detector placed beneath interactive HUD buttons
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("flap_touch_area")
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = true)
+                        down.consume()
+                        onFlap()
+                    }
+                }
+        )
+
         // Top HUD row: Sky Badge + Coins + Pause Button
         Row(
             modifier = Modifier
@@ -139,7 +148,15 @@ fun GameHudOverlay(
         ) {
             Text(
                 text = hud.score.toString(),
-                style = MaterialTheme.typography.displayLarge.copy(fontSize = 58.sp, lineHeight = 60.sp),
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 60.sp,
+                    lineHeight = 62.sp,
+                    shadow = Shadow(
+                        color = Color(0xCC000000),
+                        offset = Offset(0f, 5f),
+                        blurRadius = 8f
+                    )
+                ),
                 color = Color.White
             )
 

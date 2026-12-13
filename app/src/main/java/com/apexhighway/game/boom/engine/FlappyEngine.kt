@@ -28,8 +28,8 @@ class FlappyEngine(
     private val soundEngine: SoundEngine
 ) {
     companion object {
-        const val MAX_PIPES = 8
-        const val MAX_COINS = 12
+        const val MAX_PIPES = 12
+        const val MAX_COINS = 14
         const val MAX_POWERUPS = 3
         const val MAX_PARTICLES = 90
         const val MAX_POPUPS = 10
@@ -179,6 +179,7 @@ class FlappyEngine(
     private var wingTimer = 0f
     private var wingBoostTimer = 0f
     private var pipesSpawnedCount = 0
+    private var lastGapCenterY = 0f
     private var dieSoundPlayed = false
     private var decorInitialized = false
     private var attractFlapCooldown = 0f
@@ -246,6 +247,7 @@ class FlappyEngine(
         wingTimer = 0f
         wingBoostTimer = 0f
         pipesSpawnedCount = 0
+        lastGapCenterY = groundY * 0.46f
         statusBanner = null
         statusBannerTimer = 0f
 
@@ -285,12 +287,13 @@ class FlappyEngine(
         if (!isPlaying || isPaused || isDying) return
         if (waitingFirstFlap) {
             waitingFirstFlap = false
-            spawnPipePair(viewWidth + pipeWidth * 0.8f)
+            spawnPipePair(viewWidth + pipeWidth * 0.25f)
         }
-        val flapVel = -groundY * 0.71f * sqrt(difficulty.gravityMult)
+        // Crisp 60Hz-calibrated upward impulse matching flappy-bird-master (velocityY = -6 on 640px board)
+        val flapVel = -groundY * 0.58f * sqrt(difficulty.gravityMult)
         birdVelocityY = flapVel
         birdTiltDeg = -25f
-        wingBoostTimer = 0.24f
+        wingBoostTimer = 0.22f
         soundEngine.playWing()
 
         // Crisp feather puff on flap
@@ -346,10 +349,10 @@ class FlappyEngine(
             return null
         }
 
-        val pipeSpacingX = max(pipeWidth * 3.15f, min(viewWidth * 0.58f, groundY * 0.42f))
+        val pipeSpacingX = max(pipeWidth * 2.95f, min(viewWidth * 0.54f, groundY * 0.40f))
         val slowActive = hasPowerUp(PowerUpType.SLOW)
         val doubleActive = hasPowerUp(PowerUpType.DOUBLE)
-        val scrollSpeed = pipeSpacingX * 0.72f * difficulty.speedMult * (if (slowActive) 0.62f else 1f)
+        val scrollSpeed = pipeSpacingX * 0.68f * difficulty.speedMult * (if (slowActive) 0.62f else 1f)
 
         // Hover gently until the player's first tap
         if (waitingFirstFlap) {
@@ -375,10 +378,10 @@ class FlappyEngine(
         groundScrollPx += (scrollSpeed * dt).toDouble()
         updateClouds(scrollSpeed, dt)
 
-        // Bird gravity & pitch physics
+        // Bird gravity & pitch physics (tuned to flappybird.js gravity = 0.4 @ 60Hz)
         val prevBirdY = birdY
-        val gravity = groundY * 2.55f * difficulty.gravityMult
-        val maxFall = groundY * 1.15f
+        val gravity = groundY * 2.25f * difficulty.gravityMult
+        val maxFall = groundY * 1.10f
         birdVelocityY = min(maxFall, birdVelocityY + gravity * dt)
         birdY += birdVelocityY * dt
 
@@ -659,7 +662,11 @@ class FlappyEngine(
         val gapH = groundY * difficulty.gapRatio
         val minCenter = gapH * 0.62f + groundY * 0.08f
         val maxCenter = groundY - gapH * 0.62f - groundY * 0.08f
-        val centerY = minCenter + Random.nextFloat() * max(20f, maxCenter - minCenter)
+        val maxDelta = groundY * 0.36f
+        val low = max(minCenter, lastGapCenterY - maxDelta)
+        val high = min(maxCenter, lastGapCenterY + maxDelta)
+        val centerY = low + Random.nextFloat() * max(16f, high - low)
+        lastGapCenterY = centerY
 
         slot.active = true
         slot.x = x
@@ -781,7 +788,9 @@ class FlappyEngine(
     fun snapshotHud(): HudSnapshot {
         val activePu = HashMap<PowerUpType, Float>(powerTimers.size)
         for ((k, v) in powerTimers) {
-            if (v > 0f) activePu[k] = v / k.durationSec
+            if (v > 0f) {
+                activePu[k] = ((v * 10f).toInt().coerceAtLeast(1)) / 10f
+            }
         }
         return HudSnapshot(
             score = score,

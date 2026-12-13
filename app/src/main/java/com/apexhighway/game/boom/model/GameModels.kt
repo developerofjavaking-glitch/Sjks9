@@ -20,9 +20,9 @@ enum class Difficulty(
     val gravityMult: Float,
     val coinMult: Int
 ) {
-    EASY("Chill", "WIDE GAP", 0.88f, 0.285f, 0.90f, 1),
-    NORMAL("Classic", "ARCADE", 1.00f, 0.242f, 1.00f, 1),
-    HARD("Pro", "TIGHT • MOVING", 1.16f, 0.205f, 1.08f, 2)
+    EASY("Chill", "WIDE GAP", 0.88f, 0.290f, 0.90f, 1),
+    NORMAL("Classic", "ARCADE", 1.00f, 0.250f, 1.00f, 1),
+    HARD("Pro", "TIGHT • MOVING", 1.15f, 0.212f, 1.08f, 2)
 }
 
 enum class PowerUpType(

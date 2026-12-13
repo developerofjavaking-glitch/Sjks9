@@ -16,11 +16,13 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
- * Low-latency native Flappy Bird audio & haptic engine using bundled assets
+ * Zero-jank, background-initialized native Flappy Bird audio & haptic engine using bundled assets
  * (flappy/sfx_wing.wav, sfx_point.wav, sfx_hit.wav, sfx_die.wav, sfx_swooshing.wav,
- * collect.wav, and looping flappy/bgm_mario.mp3) plus crisp UI synth clicks.
+ * collect.wav, and looping flappy/bgm_mario.mp3) without blocking the UI thread.
  */
 public final class SoundEngine {
 
@@ -28,18 +30,27 @@ public final class SoundEngine {
 
     private final Context appContext;
     private final SoundPool soundPool;
-    private final int wingSoundId;
-    private final int pointSoundId;
-    private final int hitSoundId;
-    private final int dieSoundId;
-    private final int swooshSoundId;
-    private final int collectSoundId;
-    private final int clickSoundId;
-    private final int unlockSoundId;
     private final Vibrator vibrator;
     private final Set<Integer> loadedSamples = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private final ExecutorService audioExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "FlappyAudioWorker");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private volatile int wingSoundId;
+    private volatile int pointSoundId;
+    private volatile int hitSoundId;
+    private volatile int dieSoundId;
+    private volatile int swooshSoundId;
+    private volatile int collectSoundId;
+    private volatile int clickSoundId;
+    private volatile int unlockSoundId;
+    private volatile boolean released = false;
 
     private MediaPlayer bgmPlayer;
+    private boolean bgmPreparing = false;
+    private boolean bgmPrepared = false;
 
     private boolean soundEnabled = true;
     private boolean musicEnabled = true;
@@ -66,15 +77,20 @@ public final class SoundEngine {
             }
         });
 
-        this.wingSoundId = loadSfxAsset("flappy/sfx_wing.wav");
-        this.pointSoundId = loadSfxAsset("flappy/sfx_point.wav");
-        this.hitSoundId = loadSfxAsset("flappy/sfx_hit.wav");
-        this.dieSoundId = loadSfxAsset("flappy/sfx_die.wav");
-        this.swooshSoundId = loadSfxAsset("flappy/sfx_swooshing.wav");
-        this.collectSoundId = loadSfxAsset("collect.wav");
-        this.clickSoundId = loadSynthSfx("sfx_click.wav", buildClickWav());
-        this.unlockSoundId = loadSynthSfx("sfx_unlock.wav", buildUnlockWav());
         this.vibrator = resolveVibrator(appContext);
+
+        // Preload WAV assets and synth cues off the UI thread
+        audioExecutor.execute(() -> {
+            if (released) return;
+            wingSoundId = loadSfxAsset("flappy/sfx_wing.wav");
+            pointSoundId = loadSfxAsset("flappy/sfx_point.wav");
+            hitSoundId = loadSfxAsset("flappy/sfx_hit.wav");
+            dieSoundId = loadSfxAsset("flappy/sfx_die.wav");
+            swooshSoundId = loadSfxAsset("flappy/sfx_swooshing.wav");
+            collectSoundId = loadSfxAsset("collect.wav");
+            clickSoundId = loadSynthSfx("sfx_click.wav", buildClickWav());
+            unlockSoundId = loadSynthSfx("sfx_unlock.wav", buildUnlockWav());
+        });
     }
 
     private static Vibrator resolveVibrator(Context ctx) {
@@ -103,42 +119,79 @@ public final class SoundEngine {
         }
     }
 
-    private MediaPlayer createLoopingBgmPlayer() {
-        MediaPlayer mp = new MediaPlayer();
-        try (AssetFileDescriptor afd = appContext.getAssets().openFd("flappy/bgm_mario.mp3")) {
-            mp.setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_GAME)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build());
-            mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
-            mp.prepare();
-            mp.setLooping(true);
-            mp.setVolume(0.26f, 0.26f);
-            mp.setOnErrorListener((player, what, extra) -> {
-                resetBrokenPlayer(player);
-                return true;
-            });
-            mp.setOnCompletionListener(player -> {
-                try {
-                    player.seekTo(0);
-                    player.start();
-                } catch (Exception ignored) {
-                }
-            });
-            return mp;
-        } catch (Exception e) {
-            try {
-                mp.release();
-            } catch (Exception ignored) {
-            }
-            return null;
+    private void prepareBgmAsync() {
+        synchronized (this) {
+            if (released || bgmPlayer != null || bgmPreparing) return;
+            bgmPreparing = true;
+            bgmPrepared = false;
         }
+
+        audioExecutor.execute(() -> {
+            if (released) return;
+            MediaPlayer mp = new MediaPlayer();
+            try (AssetFileDescriptor afd = appContext.getAssets().openFd("flappy/bgm_mario.mp3")) {
+                mp.setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build());
+                mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+                mp.setLooping(true);
+                mp.setVolume(0.26f, 0.26f);
+                mp.setOnPreparedListener(player -> {
+                    synchronized (SoundEngine.this) {
+                        bgmPreparing = false;
+                        if (released || player != bgmPlayer) {
+                            safeRelease(player);
+                            return;
+                        }
+                        bgmPrepared = true;
+                        if (shouldPlayBgm()) {
+                            safeStart(player);
+                        }
+                    }
+                });
+                mp.setOnErrorListener((player, what, extra) -> {
+                    resetBrokenPlayer(player);
+                    return true;
+                });
+                mp.setOnCompletionListener(player -> {
+                    try {
+                        player.seekTo(0);
+                        if (shouldPlayBgm()) player.start();
+                    } catch (Exception ignored) {
+                    }
+                });
+
+                synchronized (SoundEngine.this) {
+                    if (released) {
+                        bgmPreparing = false;
+                        safeRelease(mp);
+                        return;
+                    }
+                    bgmPlayer = mp;
+                }
+                mp.prepareAsync();
+            } catch (Exception e) {
+                synchronized (SoundEngine.this) {
+                    bgmPreparing = false;
+                    if (bgmPlayer == mp) bgmPlayer = null;
+                }
+                safeRelease(mp);
+            }
+        });
     }
 
     private synchronized void resetBrokenPlayer(MediaPlayer player) {
         if (player == bgmPlayer) {
             bgmPlayer = null;
+            bgmPreparing = false;
+            bgmPrepared = false;
         }
+        safeRelease(player);
+    }
+
+    private static void safeRelease(MediaPlayer player) {
+        if (player == null) return;
         try {
             player.release();
         } catch (Exception ignored) {
@@ -165,6 +218,10 @@ public final class SoundEngine {
         }
     }
 
+    private boolean shouldPlayBgm() {
+        return !released && isForeground && !isPaused && musicEnabled;
+    }
+
     public synchronized void setSettings(boolean sound, boolean music, boolean haptics) {
         this.soundEnabled = sound;
         this.musicEnabled = music;
@@ -189,7 +246,7 @@ public final class SoundEngine {
     }
 
     private void playPool(int soundId, float vol, float rate, int priority) {
-        if (!soundEnabled || soundId == 0 || !loadedSamples.contains(soundId)) return;
+        if (released || !soundEnabled || soundId == 0 || !loadedSamples.contains(soundId)) return;
         try {
             soundPool.play(soundId, vol, vol, priority, 0, rate);
         } catch (Exception ignored) {
@@ -198,7 +255,7 @@ public final class SoundEngine {
 
     public void playWing() {
         playPool(wingSoundId, 0.78f, 1.0f, 2);
-        if (hapticsEnabled) vibrate(12L);
+        if (hapticsEnabled) vibrateAsync(12L);
     }
 
     public void playPoint() {
@@ -207,17 +264,17 @@ public final class SoundEngine {
 
     public void playCollect() {
         playPool(collectSoundId, 0.72f, 1.08f, 1);
-        if (hapticsEnabled) vibrate(16L);
+        if (hapticsEnabled) vibrateAsync(16L);
     }
 
     public void playPowerUp() {
         playPool(unlockSoundId, 0.80f, 1.10f, 2);
-        if (hapticsEnabled) vibrate(26L);
+        if (hapticsEnabled) vibrateAsync(26L);
     }
 
     public void playHit() {
         playPool(hitSoundId, 0.96f, 1.0f, 3);
-        if (hapticsEnabled) vibrate(145L);
+        if (hapticsEnabled) vibrateAsync(145L);
     }
 
     public void playDie() {
@@ -230,30 +287,33 @@ public final class SoundEngine {
 
     public void playUnlock() {
         playPool(unlockSoundId, 0.84f, 1.0f, 2);
-        if (hapticsEnabled) vibrate(35L);
+        if (hapticsEnabled) vibrateAsync(35L);
     }
 
     public void playLightTap() {
         playPool(clickSoundId, 0.48f, 1.0f, 0);
-        if (hapticsEnabled) vibrate(18L);
+        if (hapticsEnabled) vibrateAsync(16L);
     }
 
     @SuppressWarnings("deprecation")
-    private void vibrate(long durationMs) {
-        if (vibrator == null || !vibrator.hasVibrator()) return;
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE));
-            } else {
-                vibrator.vibrate(durationMs);
+    private void vibrateAsync(long durationMs) {
+        if (vibrator == null || released) return;
+        audioExecutor.execute(() -> {
+            try {
+                if (!vibrator.hasVibrator()) return;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator.vibrate(VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE));
+                } else {
+                    vibrator.vibrate(durationMs);
+                }
+            } catch (Exception ignored) {
             }
-        } catch (SecurityException ignored) {
-        }
+        });
     }
 
     public synchronized void onAppPause() {
         isForeground = false;
-        safePause(bgmPlayer);
+        if (bgmPrepared) safePause(bgmPlayer);
     }
 
     public synchronized void onAppResume() {
@@ -261,33 +321,35 @@ public final class SoundEngine {
         syncLoopingAudio();
     }
 
-    private void syncLoopingAudio() {
-        if (!isForeground || isPaused || !musicEnabled) {
-            safePause(bgmPlayer);
+    private synchronized void syncLoopingAudio() {
+        if (!shouldPlayBgm()) {
+            if (bgmPrepared) safePause(bgmPlayer);
             return;
         }
         if (bgmPlayer == null) {
-            bgmPlayer = createLoopingBgmPlayer();
+            prepareBgmAsync();
+        } else if (bgmPrepared) {
+            safeStart(bgmPlayer);
         }
-        safeStart(bgmPlayer);
     }
 
     public synchronized void release() {
+        released = true;
+        bgmPreparing = false;
+        bgmPrepared = false;
         if (bgmPlayer != null) {
             try {
                 if (bgmPlayer.isPlaying()) bgmPlayer.stop();
             } catch (Exception ignored) {
             }
-            try {
-                bgmPlayer.release();
-            } catch (Exception ignored) {
-            }
+            safeRelease(bgmPlayer);
             bgmPlayer = null;
         }
         try {
             soundPool.release();
         } catch (Exception ignored) {
         }
+        audioExecutor.shutdownNow();
     }
 
     private static short[] buildClickWav() {

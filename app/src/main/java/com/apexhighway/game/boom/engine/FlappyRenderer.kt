@@ -10,9 +10,9 @@ import androidx.compose.ui.graphics.toArgb
 import com.apexhighway.game.boom.assets.GameAssetCache
 import com.apexhighway.game.boom.model.GameCatalog
 import com.apexhighway.game.boom.model.PowerUpType
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
-import kotlin.random.Random
 
 /**
  * Hardware-accelerated Canvas renderer drawing the authentic Flappy Bird background,
@@ -53,7 +53,10 @@ class FlappyRenderer(
     private val popupPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.DEFAULT_BOLD
-        setShadowLayer(8f, 0f, 3f, Color.BLACK)
+    }
+    private val popupShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT_BOLD
     }
 
     private val drawRect = RectF()
@@ -68,8 +71,10 @@ class FlappyRenderer(
 
         canvas.save()
         if (engine.shakeTimer > 0f) {
-            val mag = engine.shakeTimer * 36f
-            canvas.translate((Random.nextFloat() - 0.5f) * mag, (Random.nextFloat() - 0.5f) * mag)
+            val mag = engine.shakeTimer * 24f
+            val sx = sin(engine.elapsedMs * 0.17f) * mag
+            val sy = cos(engine.elapsedMs * 0.23f) * mag
+            canvas.translate(sx, sy)
         }
 
         // 1. Tiled Classic Sky + City Skyline Background (flappybirdbg.png)
@@ -181,11 +186,15 @@ class FlappyRenderer(
         // 8. Flappy Bird Sprite (4-frame flap + plumage tint + shield ring + rotation)
         drawBird(canvas, engine)
 
-        // 9. Floating Score & Coin Popups
-        popupPaint.textSize = (engine.birdWidth * 0.34f).coerceIn(28f, 46f)
+        // 9. Floating Score & Coin Popups (fast 2-pass drop shadow, zero HWUI blur allocation)
+        val popSize = (engine.birdWidth * 0.34f).coerceIn(28f, 46f)
+        popupPaint.textSize = popSize
+        popupShadowPaint.textSize = popSize
         for (pop in engine.popupPool) {
             if (!pop.active) continue
             val alpha = ((pop.life / 0.85f) * 255f).toInt().coerceIn(0, 255)
+            popupShadowPaint.color = (alpha shl 24)
+            canvas.drawText(pop.text, pop.x + 2.5f, pop.y + 3f, popupShadowPaint)
             popupPaint.color = (pop.color and 0x00FFFFFF) or (alpha shl 24)
             canvas.drawText(pop.text, pop.x, pop.y, popupPaint)
         }
